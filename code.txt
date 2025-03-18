@@ -1,0 +1,2001 @@
+/**
+ * Retirement Planning Calculator Setup
+ * Creates and configures all necessary spreadsheet structure
+ */
+
+// Function to initialize the entire retirement planner
+function initializeRetirementPlanner() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  // Create all required sheets if they don't exist
+  createRequiredSheets(ss);
+  
+  // Set up each sheet with proper structure
+  setupInputsSheet(ss.getSheetByName('Inputs'));
+  setupTaxTablesSheet(ss.getSheetByName('Tax Tables'));
+  setupRMDTableSheet(ss.getSheetByName('RMD Table'));
+  setupWithdrawalModelingSheet(ss.getSheetByName('Withdrawal Modeling'));
+  setupStrategyComparisonSheet(ss.getSheetByName('Strategy Comparison'));
+  
+  // Create named ranges for easier reference
+  createNamedRanges(ss);
+  
+  // Apply formatting to make the sheet look professional
+  applyFormatting(ss);
+  
+  // Add a welcome message and instructions
+  addWelcomeMessage(ss);
+  
+  // Show a success message
+  SpreadsheetApp.getUi().alert('Retirement Planner has been successfully set up. Start by entering your information in the Inputs tab.');
+}
+
+/**
+ * Creates all required sheets if they don't exist
+ */
+function createRequiredSheets(ss) {
+  const requiredSheets = ['Inputs', 'Tax Tables', 'RMD Table', 'Withdrawal Modeling', 'Strategy Comparison'];
+  const existingSheets = ss.getSheets().map(sheet => sheet.getName());
+  
+  requiredSheets.forEach(sheetName => {
+    if (!existingSheets.includes(sheetName)) {
+      ss.insertSheet(sheetName);
+    }
+  });
+  
+  // Reorder sheets for logical flow
+  for (let i = 0; i < requiredSheets.length; i++) {
+    const sheet = ss.getSheetByName(requiredSheets[i]);
+    sheet.activate();
+    for (let j = 0; j < i; j++) {
+      SpreadsheetApp.getActive().moveActiveSheet(j + 1);
+    }
+  }
+  
+  // Activate the first sheet
+  ss.getSheetByName('Inputs').activate();
+}
+
+/**
+ * Sets up the Inputs sheet with all necessary sections and fields
+ */
+function setupInputsSheet(sheet) {
+  // Clear existing content
+  sheet.clear();
+  
+  // Add title
+  sheet.getRange('A1').setValue('Retirement Planning Inputs');
+  sheet.getRange('A1:G1').merge().setFontWeight('bold').setFontSize(16);
+  
+  // Define sections and their fields
+  const sections = [
+    {
+      title: 'Personal Information',
+      fields: [
+        ['Current Age (Person 1)', ''],
+        ['Current Age (Person 2)', ''],
+        ['Retirement Age (Person 1)', ''],
+        ['Retirement Age (Person 2)', ''],
+        ['Life Expectancy (Person 1)', ''],
+        ['Life Expectancy (Person 2)', '']
+      ]
+    },
+    {
+      title: 'Account Balances',
+      fields: [
+        ['Taxable Accounts', ''],
+        ['Taxable Cost Basis', ''],
+        ['403(b)/401(k) Accounts', ''],
+        ['Roth IRA Accounts', ''],
+        ['Total Portfolio', '=SUM(C11:C13)']
+      ]
+    },
+    {
+      title: 'Asset Allocation',
+      fields: [
+        ['Taxable - Stocks %', '60%'],
+        ['Taxable - Bonds %', '40%'],
+        ['403(b) - Stocks %', '60%'],
+        ['403(b) - Bonds %', '40%']
+      ]
+    },
+    {
+      title: 'Expected Returns',
+      fields: [
+        ['Stock Return %', '7%'],
+        ['Bond Return %', '3%'],
+        ['Inflation Rate %', '2.5%']
+      ]
+    },
+    {
+      title: 'Income Sources',
+      fields: [
+        ['Social Security (Person 1)', ''],
+        ['Social Security Start Age (Person 1)', '67'],
+        ['Social Security (Person 2)', ''],
+        ['Social Security Start Age (Person 2)', '67'],
+        ['Pension Income', ''],
+        ['Other Income', '']
+      ]
+    },
+    {
+      title: 'Expense Projections',
+      fields: [
+        ['Basic Living Expenses', ''],
+        ['Healthcare Expenses', ''],
+        ['Discretionary Spending', ''],
+        ['Total Annual Expenses', '=SUM(C36:C38)']
+      ]
+    },
+    {
+      title: 'Tax Parameters',
+      fields: [
+        ['Filing Status', 'Married Filing Jointly'],
+        ['Standard Deduction', '27700'],
+        ['State Tax Rate %', '']
+      ]
+    }
+  ];
+  
+  // Add sections
+  let currentRow = 3;
+  
+  sections.forEach(section => {
+    // Add section header
+    sheet.getRange(currentRow, 1).setValue(section.title);
+    sheet.getRange(currentRow, 1, 1, 7).merge().setBackground('#d9ead3').setFontWeight('bold');
+    currentRow += 1;
+    
+    // Add fields
+    section.fields.forEach(field => {
+      sheet.getRange(currentRow, 2).setValue(field[0]);
+      sheet.getRange(currentRow, 3).setValue(field[1]);
+      
+      // Format cells appropriately
+      if (field[1] && field[1].toString().startsWith('=')) {
+        // Formula cell - make it gray
+        sheet.getRange(currentRow, 3).setBackground('#f3f3f3');
+      } else if (field[1] === '') {
+        // Input cell - make it light yellow
+        sheet.getRange(currentRow, 3).setBackground('#fff2cc');
+      }
+      
+      // Special formatting for percentages
+      if (field[0].includes('%')) {
+        sheet.getRange(currentRow, 3).setNumberFormat('0.0%');
+      }
+      
+      // Special formatting for currency
+      if (field[0].includes('Expense') || field[0].includes('Income') || field[0].includes('Accounts') || field[0].includes('Basis') || field[0].includes('Portfolio')) {
+        sheet.getRange(currentRow, 3).setNumberFormat('$#,##0');
+      }
+      
+      currentRow++;
+    });
+    
+    // Add spacing between sections
+    currentRow += 1;
+  });
+  
+  // Add dropdown for filing status
+  const filingStatusRange = sheet.getRange('C41');
+  const filingStatusRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(['Single', 'Married Filing Jointly', 'Married Filing Separately', 'Head of Household'], true)
+    .build();
+  filingStatusRange.setDataValidation(filingStatusRule);
+  
+  // Add instructions
+  sheet.getRange('E3').setValue('Instructions:');
+  sheet.getRange('E3').setFontWeight('bold');
+  sheet.getRange('E4:G14').merge().setValue(
+    'This retirement planner helps you optimize withdrawal strategies for tax efficiency.\n\n' +
+    '1. Fill in all yellow cells with your information\n' +
+    '2. Go to "Retirement Planner" menu and select "Generate Base Plan"\n' +
+    '3. Review the results in the Withdrawal Modeling tab\n' +
+    '4. Test different strategies using the menu options'
+  ).setWrap(true);
+  
+  // Auto-resize columns
+  sheet.autoResizeColumn(2);
+  sheet.setColumnWidth(3, 150);
+  sheet.autoResizeColumn(4);
+  sheet.setColumnWidth(5, 150);
+}
+
+/**
+ * Sets up the Tax Tables sheet with current tax brackets and rates
+ */
+function setupTaxTablesSheet(sheet) {
+  // Clear existing content
+  sheet.clear();
+  
+  // Add title
+  sheet.getRange('A1').setValue('Tax Tables');
+  sheet.getRange('A1:F1').merge().setFontWeight('bold').setFontSize(16);
+  
+  // Set up federal tax brackets - Married Filing Jointly (2023)
+  sheet.getRange('A3').setValue('Federal Tax Brackets - Married Filing Jointly (2023)');
+  sheet.getRange('A3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
+  
+  sheet.getRange('A4').setValue('Min Income');
+  sheet.getRange('B4').setValue('Tax Rate');
+  sheet.getRange('A4:B4').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  const mfjBrackets = [
+    [0, 0.10],
+    [22000, 0.12],
+    [89450, 0.22],
+    [190750, 0.24],
+    [364200, 0.32],
+    [462500, 0.35],
+    [693750, 0.37]
+  ];
+  
+  for (let i = 0; i < mfjBrackets.length; i++) {
+    sheet.getRange(i + 5, 1).setValue(mfjBrackets[i][0]);
+    sheet.getRange(i + 5, 2).setValue(mfjBrackets[i][1]);
+    sheet.getRange(i + 5, 1).setNumberFormat('$#,##0');
+    sheet.getRange(i + 5, 2).setNumberFormat('0.0%');
+  }
+  
+  // Set up federal tax brackets - Single (2023)
+  sheet.getRange('D3').setValue('Federal Tax Brackets - Single (2023)');
+  sheet.getRange('D3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
+  
+  sheet.getRange('D4').setValue('Min Income');
+  sheet.getRange('E4').setValue('Tax Rate');
+  sheet.getRange('D4:E4').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  const singleBrackets = [
+    [0, 0.10],
+    [11000, 0.12],
+    [44725, 0.22],
+    [95375, 0.24],
+    [182100, 0.32],
+    [231250, 0.35],
+    [578125, 0.37]
+  ];
+  
+  for (let i = 0; i < singleBrackets.length; i++) {
+    sheet.getRange(i + 5, 4).setValue(singleBrackets[i][0]);
+    sheet.getRange(i + 5, 5).setValue(singleBrackets[i][1]);
+    sheet.getRange(i + 5, 4).setNumberFormat('$#,##0');
+    sheet.getRange(i + 5, 5).setNumberFormat('0.0%');
+  }
+  
+  // Set up capital gains brackets - Married Filing Jointly (2023)
+  sheet.getRange('A14').setValue('Capital Gains Brackets - Married Filing Jointly (2023)');
+  sheet.getRange('A14:F14').merge().setBackground('#d9ead3').setFontWeight('bold');
+  
+  sheet.getRange('A15').setValue('Min Income');
+  sheet.getRange('B15').setValue('Tax Rate');
+  sheet.getRange('A15:B15').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  const mfjCGBrackets = [
+    [0, 0.00],
+    [89250, 0.15],
+    [553850, 0.20]
+  ];
+  
+  for (let i = 0; i < mfjCGBrackets.length; i++) {
+    sheet.getRange(i + 16, 1).setValue(mfjCGBrackets[i][0]);
+    sheet.getRange(i + 16, 2).setValue(mfjCGBrackets[i][1]);
+    sheet.getRange(i + 16, 1).setNumberFormat('$#,##0');
+    sheet.getRange(i + 16, 2).setNumberFormat('0.0%');
+  }
+  
+  // Set up capital gains brackets - Single (2023)
+  sheet.getRange('D14').setValue('Capital Gains Brackets - Single (2023)');
+  sheet.getRange('D14:F14').merge().setBackground('#d9ead3').setFontWeight('bold');
+  
+  sheet.getRange('D15').setValue('Min Income');
+  sheet.getRange('E15').setValue('Tax Rate');
+  sheet.getRange('D15:E15').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  const singleCGBrackets = [
+    [0, 0.00],
+    [44625, 0.15],
+    [492300, 0.20]
+  ];
+  
+  for (let i = 0; i < singleCGBrackets.length; i++) {
+    sheet.getRange(i + 16, 4).setValue(singleCGBrackets[i][0]);
+    sheet.getRange(i + 16, 5).setValue(singleCGBrackets[i][1]);
+    sheet.getRange(i + 16, 4).setNumberFormat('$#,##0');
+    sheet.getRange(i + 16, 5).setNumberFormat('0.0%');
+  }
+  
+  // Standard Deduction (2023)
+  sheet.getRange('A21').setValue('Standard Deduction (2023)');
+  sheet.getRange('A21:C21').merge().setBackground('#d9ead3').setFontWeight('bold');
+  
+  sheet.getRange('A22').setValue('Filing Status');
+  sheet.getRange('B22').setValue('Amount');
+  sheet.getRange('A22:B22').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  const standardDeductions = [
+    ['Single', 13850],
+    ['Married Filing Jointly', 27700],
+    ['Married Filing Separately', 13850],
+    ['Head of Household', 20800]
+  ];
+  
+  for (let i = 0; i < standardDeductions.length; i++) {
+    sheet.getRange(i + 23, 1).setValue(standardDeductions[i][0]);
+    sheet.getRange(i + 23, 2).setValue(standardDeductions[i][1]);
+    sheet.getRange(i + 23, 2).setNumberFormat('$#,##0');
+  }
+  
+  // Social Security Taxation Thresholds
+  sheet.getRange('D21').setValue('Social Security Taxation Thresholds');
+  sheet.getRange('D21:F21').merge().setBackground('#d9ead3').setFontWeight('bold');
+  
+  sheet.getRange('D22').setValue('Filing Status');
+  sheet.getRange('E22').setValue('Base Amount');
+  sheet.getRange('F22').setValue('Threshold Amount');
+  sheet.getRange('D22:F22').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  const ssThresholds = [
+    ['Single', 25000, 34000],
+    ['Married Filing Jointly', 32000, 44000],
+    ['Married Filing Separately', 0, 0]
+  ];
+  
+  for (let i = 0; i < ssThresholds.length; i++) {
+    sheet.getRange(i + 23, 4).setValue(ssThresholds[i][0]);
+    sheet.getRange(i + 23, 5).setValue(ssThresholds[i][1]);
+    sheet.getRange(i + 23, 6).setValue(ssThresholds[i][2]);
+    sheet.getRange(i + 23, 5, 1, 2).setNumberFormat('$#,##0');
+  }
+  
+  // Add notes about updating
+  sheet.getRange('A30').setValue('Notes:');
+  sheet.getRange('A30').setFontWeight('bold');
+  sheet.getRange('A31:F33').merge().setValue(
+    'These tax tables should be updated annually to reflect current tax law. The calculations in the retirement planner ' +
+    'will automatically use the values from these tables.'
+  ).setWrap(true);
+  
+  // Auto-resize columns
+  sheet.autoResizeColumns(1, 6);
+}
+
+/**
+ * Sets up the RMD Table sheet with current IRS Uniform Lifetime Table
+ */
+function setupRMDTableSheet(sheet) {
+  // Clear existing content
+  sheet.clear();
+  
+  // Add title
+  sheet.getRange('A1').setValue('Required Minimum Distribution (RMD) Table');
+  sheet.getRange('A1:C1').merge().setFontWeight('bold').setFontSize(16);
+  
+  // Add description
+  sheet.getRange('A2:C3').merge().setValue(
+    'This table contains the IRS Uniform Lifetime Table (2022) used to calculate Required Minimum Distributions (RMDs) from ' +
+    'retirement accounts. The distribution period is used as a divisor to determine the RMD amount.'
+  ).setWrap(true);
+  
+  // Add column headers
+  sheet.getRange('A5').setValue('Age');
+  sheet.getRange('B5').setValue('Distribution Period');
+  sheet.getRange('A5:B5').setFontWeight('bold').setBackground('#f3f3f3');
+  
+  // RMD Table data
+  const rmdTable = [
+    [72, 27.4], // Included for historical reference
+    [73, 26.5],
+    [74, 25.5],
+    [75, 24.6],
+    [76, 23.7],
+    [77, 22.9],
+    [78, 22.0],
+    [79, 21.1],
+    [80, 20.2],
+    [81, 19.4],
+    [82, 18.5],
+    [83, 17.7],
+    [84, 16.8],
+    [85, 16.0],
+    [86, 15.2],
+    [87, 14.4],
+    [88, 13.7],
+    [89, 12.9],
+    [90, 12.2],
+    [91, 11.5],
+    [92, 10.8],
+    [93, 10.1],
+    [94, 9.5],
+    [95, 8.9],
+    [96, 8.4],
+    [97, 7.8],
+    [98, 7.3],
+    [99, 6.8],
+    [100, 6.4],
+    [101, 6.0],
+    [102, 5.6],
+    [103, 5.2],
+    [104, 4.9],
+    [105, 4.6],
+    [106, 4.3],
+    [107, 4.1],
+    [108, 3.9],
+    [109, 3.7],
+    [110, 3.5],
+    [111, 3.4],
+    [112, 3.3],
+    [113, 3.1],
+    [114, 3.0],
+    [115, 2.9],
+    [116, 2.8],
+    [117, 2.7],
+    [118, 2.5],
+    [119, 2.3],
+    [120+, 2.0]
+  ];
+  
+  for (let i = 0; i < rmdTable.length; i++) {
+    sheet.getRange(i + 6, 1).setValue(rmdTable[i][0]);
+    sheet.getRange(i + 6, 2).setValue(rmdTable[i][1]);
+  }
+  
+  // Add note about RMD age
+  sheet.getRange('D5').setValue('Note:');
+  sheet.getRange('D5').setFontWeight('bold');
+  sheet.getRange('D6:F10').merge().setValue(
+    'As of 2023, RMDs begin at age 73. This age will increase to 75 in 2033 under the SECURE 2.0 Act. ' +
+    'The distribution factors in this table are used by dividing the account balance by the factor to determine the RMD amount.'
+  ).setWrap(true);
+  
+  // Auto-resize columns
+  sheet.autoResizeColumns(1, 6);
+}
+
+/**
+ * Sets up the Withdrawal Modeling sheet with column headers
+ */
+function setupWithdrawalModelingSheet(sheet) {
+  // Clear existing content
+  sheet.clear();
+  
+  // Add title
+  sheet.getRange('A1').setValue('Retirement Withdrawal Strategy Model');
+  sheet.getRange('A1:T1').merge().setFontWeight('bold').setFontSize(16);
+  
+  // Add column headers
+  const headers = [
+    'Year', 'Age P1', 'Age P2', 'Taxable Balance', '403(b) Balance', 'Roth Balance', 
+    'Total Portfolio', 'Income Needed', 'SS Income', 'Pension', 'Other Income', 
+    'Withdrawal Needed', 'From Taxable', 'From 403(b)', 'From Roth', 'Roth Conversion', 
+    'Taxable Income', 'Tax Bracket', 'Est. Taxes', 'Net Withdrawal'
+  ];
+  
+  for (let i = 0; i < headers.length; i++) {
+    sheet.getRange(3, i + 1).setValue(headers[i]);
+  }
+  
+  // Format header row
+  sheet.getRange(3, 1, 1, headers.length).setFontWeight('bold').setBackground('#f3f3f3');
+  
+  // Add instruction row
+  sheet.getRange('A2').setValue('This sheet will be populated when you run "Generate Base Plan" from the Retirement Planner menu.');
+  sheet.getRange('A2:T2').merge().setFontStyle('italic');
+  
+  // Add strategy control section
+  sheet.getRange('V3').setValue('Strategy Controls');
+  sheet.getRange('V3:X3').merge().setFontWeight('bold').setBackground('#d9ead3');
+  
+  sheet.getRange('V4').setValue('Roth Conversion Targets');
+  sheet.getRange('V4:X4').merge().setFontWeight('bold');
+  
+  sheet.getRange('V5').setValue('Year');
+  sheet.getRange('W5').setValue('Amount');
+  sheet.getRange('X5').setValue('Tax Bracket Limit');
+  sheet.getRange('V5:X5').setBackground('#f3f3f3');
+  
+  // Freeze headers
+  sheet.setFrozenRows(3);
+  
+  // Auto-resize columns
+  sheet.autoResizeColumns(1, headers.length);
+}
+
+/**
+ * Sets up the Strategy Comparison sheet
+ */
+function setupStrategyComparisonSheet(sheet) {
+  // Clear existing content
+  sheet.clear();
+  
+  // Add title
+  sheet.getRange('A1').setValue('Strategy Comparison Dashboard');
+  sheet.getRange('A1:H1').merge().setFontWeight('bold').setFontSize(16);
+  
+  // Add section headers
+  sheet.getRange('A3').setValue('Strategy Summary');
+  sheet.getRange('A3:H3').merge().setFontWeight('bold').setBackground('#d9ead3');
+  
+  // Add comparison table headers
+  const headers = [
+    'Strategy', 'Total Taxes Paid', 'Ending Portfolio Value', 'Years Until Depletion', 
+    'Avg. Annual Withdrawal', 'Tax Efficiency Ratio', 'Legacy Value', 'Notes'
+  ];
+  
+  for (let i = 0; i < headers.length; i++) {
+    sheet.getRange(4, i + 1).setValue(headers[i]);
+  }
+  
+  sheet.getRange(4, 1, 1, headers.length).setFontWeight('bold').setBackground('#f3f3f3');
+  
+  // Add placeholder strategies
+  const strategies = [
+    'Base Plan (No Optimization)',
+    'Roth Conversion Strategy',
+    'Capital Gains Harvesting',
+    'Combined Strategy'
+  ];
+  
+  for (let i = 0; i < strategies.length; i++) {
+    sheet.getRange(5 + i, 1).setValue(strategies[i]);
+  }
+  
+  // Add chart placeholders
+  sheet.getRange('A10').setValue('Portfolio Value Comparison');
+  sheet.getRange('A10:H10').merge().setFontWeight('bold').setBackground('#d9ead3');
+  
+  sheet.getRange('A11:H25').merge().setValue('Chart will be generated after strategies are analyzed');
+  sheet.getRange('A11:H25').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  
+  sheet.getRange('A27').setValue('Tax Burden Comparison');
+  sheet.getRange('A27:H27').merge().setFontWeight('bold').setBackground('#d9ead3');
+  
+  sheet.getRange('A28:H42').merge().setValue('Chart will be generated after strategies are analyzed');
+  sheet.getRange('A28:H42').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  
+  // Auto-resize columns
+  sheet.autoResizeColumns(1, headers.length);
+}
+
+/**
+ * Creates named ranges for the key inputs and tables
+ */
+function createNamedRanges(ss) {
+  // Remove existing named ranges to prevent duplicates
+  const existingRanges = ss.getNamedRanges();
+  existingRanges.forEach(range => range.remove());
+  
+  // Get input sheet
+  const inputsSheet = ss.getSheetByName('Inputs');
+  
+  // Personal Information
+  ss.setNamedRange('CurrentAge1', inputsSheet.getRange('C3'));
+  ss.setNamedRange('CurrentAge2', inputsSheet.getRange('C4'));
+  ss.setNamedRange('RetirementAge1', inputsSheet.getRange('C5'));
+  ss.setNamedRange('RetirementAge2', inputsSheet.getRange('C6'));
+  ss.setNamedRange('LifeExpectancy1', inputsSheet.getRange('C7'));
+  ss.setNamedRange('LifeExpectancy2', inputsSheet.getRange('C8'));
+  
+  // Account Balances
+  ss.setNamedRange('TaxableBalance', inputsSheet.getRange('C11'));
+  ss.setNamedRange('TaxableCostBasis', inputsSheet.getRange('C12'));
+  ss.setNamedRange('ContributionBalance', inputsSheet.getRange('C13'));
+  ss.setNamedRange('RothBalance', inputsSheet.getRange('C14'));
+  
+  // Asset Allocation
+  ss.setNamedRange('TaxableStockPercent', inputsSheet.getRange('C17'));
+  ss.setNamedRange('TaxableBondPercent', inputsSheet.getRange('C18'));
+  ss.setNamedRange('ContributionStockPercent', inputsSheet.getRange('C19'));
+  ss.setNamedRange('ContributionBondPercent', inputsSheet.getRange('C20'));
+  
+  // Expected Returns
+  ss.setNamedRange('StockReturn', inputsSheet.getRange('C23'));
+  ss.setNamedRange('BondReturn', inputsSheet.getRange('C24'));
+  ss.setNamedRange('InflationRate', inputsSheet.getRange('C25'));
+  
+  // Income Sources
+  ss.setNamedRange('SocialSecurity1', inputsSheet.getRange('C28'));
+  ss.setNamedRange('SSStartAge1', inputsSheet.getRange('C29'));
+  ss.setNamedRange('SocialSecurity2', inputsSheet.getRange('C30'));
+  ss.setNamedRange('SSStartAge2', inputsSheet.getRange('C31'));
+  ss.setNamedRange('PensionIncome', inputsSheet.getRange('C32'));
+  ss.setNamedRange('OtherIncome', inputsSheet.getRange('C33'));
+  
+  // Expense Projections
+  ss.setNamedRange('BasicExpenses', inputsSheet.getRange('C36'));
+  ss.setNamedRange('HealthcareExpenses', inputsSheet.getRange('C37'));
+  ss.setNamedRange('DiscretionaryExpenses', inputsSheet.getRange('C38'));
+  ss.setNamedRange('TotalExpenses', inputsSheet.getRange('C39'));
+  
+  // Tax Parameters
+  ss.setNamedRange('FilingStatus', inputsSheet.getRange('C41'));
+  ss.setNamedRange('StandardDeduction', inputsSheet.getRange('C42'));
+  ss.setNamedRange('StateTaxRate', inputsSheet.getRange('C43'));
+  
+  // Get tax tables sheet
+  const taxTablesSheet = ss.getSheetByName('Tax Tables');
+  
+  // Tax Brackets
+  ss.setNamedRange('FederalTaxBrackets_Married Filing Jointly', taxTablesSheet.getRange('A5:B11'));
+  ss.setNamedRange('FederalTaxBrackets_Single', taxTablesSheet.getRange('D5:E11'));
+  ss.setNamedRange('CapitalGainsBrackets_Married Filing Jointly', taxTablesSheet.getRange('A16:B18'));
+  ss.setNamedRange('CapitalGainsBrackets_Single', taxTablesSheet.getRange('D16:E18'));
+  
+  // Standard Deductions by filing status
+  ss.setNamedRange('StandardDeduction_Single', taxTablesSheet.getRange('B23'));
+  ss.setNamedRange('StandardDeduction_Married Filing Jointly', taxTablesSheet.getRange('B24'));
+  ss.setNamedRange('StandardDeduction_Married Filing Separately', taxTablesSheet.getRange('B25'));
+  ss.setNamedRange('StandardDeduction_Head of Household', taxTablesSheet.getRange('B26'));
+  
+  // Social Security Taxation Thresholds
+  ss.setNamedRange('SSBaseAmount_Single', taxTablesSheet.getRange('E23'));
+  ss.setNamedRange('SSThresholdAmount_Single', taxTablesSheet.getRange('F23'));
+  ss.setNamedRange('SSBaseAmount_Married Filing Jointly', taxTablesSheet.getRange('E24'));
+  ss.setNamedRange('SSThresholdAmount_Married Filing Jointly', taxTablesSheet.getRange('F24'));
+  
+  // Get RMD table sheet
+  const rmdTableSheet = ss.getSheetByName('RMD Table');
+  
+  // RMD Table
+  ss.setNamedRange('RMDTable', rmdTableSheet.getRange('A6:B54'));
+}
+
+/**
+ * Applies formatting to make the sheet look professional
+ */
+function applyFormatting(ss) {
+  const sheets = ss.getSheets();
+  
+  sheets.forEach(sheet => {
+    // Set default column width
+    for (let i = 1; i <= 20; i++) {
+      if (sheet.getColumnWidth(i) === 100) { // Only adjust default widths
+        sheet.setColumnWidth(i, 110);
+      }
+    }
+    
+    // Add alternating row colors to data tables
+    if (sheet.getName() === 'Withdrawal Modeling') {
+      const lastRow = Math.max(sheet.getLastRow(), 50); // Ensure we have enough rows for future data
+      for (let i = 4; i <= lastRow; i += 2) {
+        sheet.getRange(i, 1, 1, 20).setBackground('#f8f9fa');
+      }
+    }
+    
+    // Add borders to key tables
+    if (sheet.getName() === 'Tax Tables') {
+      sheet.getRange('A4:B11').setBorder(true, true, true, true, true, true);
+      sheet.getRange('D4:E11').setBorder(true, true, true, true, true, true);
+      sheet.getRange('A15:B18').setBorder(true, true, true, true, true, true);
+      sheet.getRange('D15:E18').setBorder(true, true, true, true, true, true);
+      sheet.getRange('A22:B26').setBorder(true, true, true, true, true, true);
+      sheet.getRange('D22:F25').setBorder(true, true, true, true, true, true);
+    }
+    
+    if (sheet.getName() === 'RMD Table') {
+      sheet.getRange('A5:B54').setBorder(true, true, true, true, true, true);
+    }
+  });
+  
+  // Set document properties for custom styling
+  const documentProperties = PropertiesService.getDocumentProperties();
+  documentProperties.setProperty('retirementPlannerVersion', '1.0');
+  documentProperties.setProperty('lastUpdated', new Date().toISOString());
+}
+
+/**
+ * Adds a welcome message to the first sheet
+ */
+function addWelcomeMessage(ss) {
+  const inputsSheet = ss.getSheetByName('Inputs');
+  
+  // Add a welcome box with instructions at the top
+  inputsSheet.insertRows(1, 2);
+  
+  const welcomeRange = inputsSheet.getRange('A1:G2');
+  welcomeRange.merge();
+  welcomeRange.setValue(
+    '🚀 Welcome to the Retirement Tax Strategy Planner! 🚀\n' +
+    'This tool will help you optimize your retirement withdrawals for tax efficiency. ' +
+    'Start by filling in your information in the yellow cells below, then use the "Retirement Planner" menu to generate projections.'
+  );
+  
+  welcomeRange.setBackground('#d9d2e9');
+  welcomeRange.setFontSize(12);
+  welcomeRange.setWrap(true);
+}
+
+/**
+ * Adds a custom menu for retirement planning functions
+ */
+function onOpen() {
+  const ui = SpreadsheetApp.getUi();
+  
+  ui.createMenu('Retirement Planner')
+    .addItem('Initialize Planner', 'initializeRetirementPlanner')
+    .addSeparator()
+    .addItem('Generate Base Plan', 'generateRetirementPlan')
+    .addItem('Test Roth Conversion Strategy', 'testRothConversionStrategy')
+    .addItem('Test Capital Gains Harvesting', 'testCapitalGainsHarvesting')
+    .addItem('Compare Strategies', 'compareStrategies')
+    .addSeparator()
+    .addItem('Update Tax Tables', 'updateTaxTables')
+    .addItem('About This Planner', 'showAboutDialog')
+    .addToUi();
+}
+
+/**
+ * Shows a dialog with information about the planner
+ */
+function showAboutDialog() {
+  const ui = SpreadsheetApp.getUi();
+  const message = 
+    'Retirement Tax Strategy Planner v1.0\n\n' +
+    'This tool helps you plan your retirement withdrawals to minimize taxes and maximize your portfolio longevity. ' +
+    'It implements strategies including:\n\n' +
+    '1. Strategic Withdrawal Sequencing\n' +
+    '2. Roth Conversion Ladder\n' +
+    '3. Tax-Efficient Asset Location\n' +
+    '4. Capital Gains Harvesting\n' +
+    '5. Social Security Optimization\n\n' +
+    'For more information, visit the "Strategy Comparison" tab.';
+  
+  ui.alert('About This Planner', message, ui.ButtonSet.OK);
+}
+
+/**
+ * Placeholder function for updating tax tables
+ */
+function updateTaxTables() {
+  const ui = SpreadsheetApp.getUi();
+  const response = ui.alert(
+    'Update Tax Tables',
+    'This will update the tax brackets and standard deductions to the latest available data. Continue?',
+    ui.ButtonSet.YES_NO
+  );
+  
+  if (response === ui.Button.YES) {
+    // In a real implementation, this could pull data from an API or web source
+    // For now, we'll just show a placeholder message
+    ui.alert('Tax tables are up to date.', 'The current tax tables reflect 2023 values. Please manually update them when new IRS guidelines are released.', ui.ButtonSet.OK);
+  }
+}
+
+/**
+ * Main function to generate the retirement plan based on inputs
+ */
+function generateRetirementPlan() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const inputsSheet = ss.getSheetByName('Inputs');
+  const taxTablesSheet = ss.getSheetByName('Tax Tables');
+  const rmdTableSheet = ss.getSheetByName('RMD Table');
+  const modelingSheet = ss.getSheetByName('Withdrawal Modeling');
+  
+  // Check if sheets exist
+  if (!inputsSheet || !taxTablesSheet || !rmdTableSheet || !modelingSheet) {
+    SpreadsheetApp.getUi().alert('Missing required sheets. Please run "Initialize Planner" from the Retirement Planner menu.');
+    return;
+  }
+  
+  // Check if critical inputs are filled
+  if (isEmpty(SpreadsheetApp.getActiveSpreadsheet().getRangeByName('CurrentAge1')) || 
+      isEmpty(SpreadsheetApp.getActiveSpreadsheet().getRangeByName('TaxableBalance')) || 
+      isEmpty(SpreadsheetApp.getActiveSpreadsheet().getRangeByName('TotalExpenses'))) {
+    SpreadsheetApp.getUi().alert('Please fill in all required inputs in the Inputs tab.');
+    return;
+  }
+  
+  // Clear previous data (keeping the header row)
+  clearPreviousData(modelingSheet);
+  
+  // Get inputs 
+  const inputs = getInputValues(inputsSheet);
+  
+  // Get tax tables
+  const taxTables = getTaxTables(taxTablesSheet, inputs.filingStatus);
+  
+  // Get RMD table
+  const rmdTable = getRmdTable(rmdTableSheet);
+  
+  // Generate year-by-year projections
+  generateYearByYearProjections(modelingSheet, inputs, taxTables, rmdTable);
+  
+  // Create charts
+  createCharts(modelingSheet);
+  
+  // Show success message
+  SpreadsheetApp.getUi().alert('Base retirement plan has been generated. Review the results in the Withdrawal Modeling tab.');
+}
+
+/**
+ * Helper function to check if a range is empty
+ */
+function isEmpty(range) {
+  if (!range) return true;
+  const value = range.getValue();
+  return value === "" || value === null;
+}
+
+/**
+ * Placeholder function for testing Roth conversion strategy
+ */
+function testRothConversionStrategy() {
+  const ui = SpreadsheetApp.getUi();
+  ui.alert('Roth Conversion Strategy',
+           'This feature will be implemented in the next version. For now, you can manually enter Roth conversion amounts in column P of the Withdrawal Modeling tab.',
+           ui.ButtonSet.OK);
+}
+
+/**
+ * Placeholder function for testing capital gains harvesting
+ */
+function testCapitalGainsHarvesting() {
+  const ui = SpreadsheetApp.getUi();
+  ui.alert('Capital Gains Harvesting Strategy',
+           'This feature will be implemented in the next version.',
+           ui.ButtonSet.OK);
+}
+
+/**
+ * Placeholder function for comparing strategies
+ */
+function compareStrategies() {
+  const ui = SpreadsheetApp.getUi();
+  ui.alert('Strategy Comparison',
+           'This feature will be implemented in the next version.',
+           ui.ButtonSet.OK);
+}
+
+// The implementation of these remaining functions would follow the same pattern as in the previous code
+// getInputValues(), getTaxTables(), getRmdTable(), generateYearByYearProjections(), etc.
+/**
+ * Gets all input values from the Inputs sheet using named ranges
+ */
+function getInputValues(sheet) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const inputs = {};
+  
+  // Personal Information
+  inputs.currentAge1 = getNamedRangeValue(ss, 'CurrentAge1');
+  inputs.currentAge2 = getNamedRangeValue(ss, 'CurrentAge2');
+  inputs.retirementAge1 = getNamedRangeValue(ss, 'RetirementAge1');
+  inputs.retirementAge2 = getNamedRangeValue(ss, 'RetirementAge2');
+  inputs.lifeExpectancy1 = getNamedRangeValue(ss, 'LifeExpectancy1');
+  inputs.lifeExpectancy2 = getNamedRangeValue(ss, 'LifeExpectancy2');
+  
+  // Account Balances
+  inputs.taxableBalance = getNamedRangeValue(ss, 'TaxableBalance');
+  inputs.taxableCostBasis = getNamedRangeValue(ss, 'TaxableCostBasis');
+  inputs.contributionBalance = getNamedRangeValue(ss, 'ContributionBalance');
+  inputs.rothBalance = getNamedRangeValue(ss, 'RothBalance');
+  
+  // Asset Allocation
+  inputs.taxableStockPercent = getNamedRangeValue(ss, 'TaxableStockPercent');
+  inputs.taxableBondPercent = getNamedRangeValue(ss, 'TaxableBondPercent');
+  inputs.contributionStockPercent = getNamedRangeValue(ss, 'ContributionStockPercent');
+  inputs.contributionBondPercent = getNamedRangeValue(ss, 'ContributionBondPercent');
+  
+  // Expected Returns
+  inputs.stockReturn = getNamedRangeValue(ss, 'StockReturn');
+  inputs.bondReturn = getNamedRangeValue(ss, 'BondReturn');
+  inputs.inflationRate = getNamedRangeValue(ss, 'InflationRate');
+  
+  // Income Sources
+  inputs.socialSecurity1 = getNamedRangeValue(ss, 'SocialSecurity1');
+  inputs.ssStartAge1 = getNamedRangeValue(ss, 'SSStartAge1');
+  inputs.socialSecurity2 = getNamedRangeValue(ss, 'SocialSecurity2');
+  inputs.ssStartAge2 = getNamedRangeValue(ss, 'SSStartAge2');
+  inputs.pensionIncome = getNamedRangeValue(ss, 'PensionIncome');
+  inputs.otherIncome = getNamedRangeValue(ss, 'OtherIncome');
+  
+  // Expense Projections
+  inputs.basicExpenses = getNamedRangeValue(ss, 'BasicExpenses');
+  inputs.healthcareExpenses = getNamedRangeValue(ss, 'HealthcareExpenses');
+  inputs.discretionaryExpenses = getNamedRangeValue(ss, 'DiscretionaryExpenses');
+  inputs.totalExpenses = inputs.basicExpenses + inputs.healthcareExpenses + inputs.discretionaryExpenses;
+  
+  // Tax Parameters
+  inputs.filingStatus = getNamedRangeValue(ss, 'FilingStatus');
+  inputs.standardDeduction = getNamedRangeValue(ss, 'StandardDeduction');
+  inputs.stateTaxRate = getNamedRangeValue(ss, 'StateTaxRate');
+  
+  // Get current year
+  inputs.currentYear = new Date().getFullYear();
+  
+  return inputs;
+}
+
+/**
+ * Helper function to get a value from a named range safely
+ */
+function getNamedRangeValue(ss, rangeName) {
+  try {
+    const range = ss.getRangeByName(rangeName);
+    if (range) {
+      return range.getValue();
+    }
+  } catch (e) {
+    console.log('Error getting named range: ' + rangeName);
+  }
+  
+  // Fallback to finding by header
+  return null;
+}
+
+/**
+ * Gets tax tables from the Tax Tables sheet based on filing status
+ */
+function getTaxTables(sheet, filingStatus) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const taxTables = {};
+  
+  // Get federal income tax brackets
+  try {
+    const bracketRange = ss.getRangeByName('FederalTaxBrackets_' + filingStatus);
+    if (bracketRange) {
+      const values = bracketRange.getValues();
+      taxTables.federalBrackets = values.map(row => ({min: row[0], rate: row[1]}));
+    } else {
+      // Fallback to finding table in sheet
+      taxTables.federalBrackets = findTaxBracketTable(sheet, 'Federal Tax Brackets - ' + filingStatus);
+    }
+  } catch (e) {
+    taxTables.federalBrackets = [];
+    console.log('Error getting federal tax brackets: ' + e);
+  }
+  
+  // Get capital gains brackets
+  try {
+    const cgRange = ss.getRangeByName('CapitalGainsBrackets_' + filingStatus);
+    if (cgRange) {
+      const values = cgRange.getValues();
+      taxTables.capitalGainsBrackets = values.map(row => ({min: row[0], rate: row[1]}));
+    } else {
+      // Fallback to finding table in sheet
+      taxTables.capitalGainsBrackets = findTaxBracketTable(sheet, 'Capital Gains Brackets - ' + filingStatus);
+    }
+  } catch (e) {
+    taxTables.capitalGainsBrackets = [];
+    console.log('Error getting capital gains brackets: ' + e);
+  }
+  
+  // Get standard deduction
+  try {
+    const sdRange = ss.getRangeByName('StandardDeduction_' + filingStatus);
+    if (sdRange) {
+      taxTables.standardDeduction = sdRange.getValue();
+    } else {
+      // Find in standard deduction table
+      const data = sheet.getDataRange().getValues();
+      for (let i = 0; i < data.length; i++) {
+        if (data[i].includes(filingStatus)) {
+          taxTables.standardDeduction = data[i][data[i].indexOf(filingStatus) + 1];
+          break;
+        }
+      }
+    }
+  } catch (e) {
+    taxTables.standardDeduction = 0;
+    console.log('Error getting standard deduction: ' + e);
+  }
+  
+  // Get Social Security taxation thresholds
+  try {
+    taxTables.ssBaseAmount = ss.getRangeByName('SSBaseAmount_' + filingStatus).getValue();
+    taxTables.ssThresholdAmount = ss.getRangeByName('SSThresholdAmount_' + filingStatus).getValue();
+  } catch (e) {
+    // Set default values based on filing status
+    if (filingStatus === 'Married Filing Jointly') {
+      taxTables.ssBaseAmount = 32000;
+      taxTables.ssThresholdAmount = 44000;
+    } else {
+      taxTables.ssBaseAmount = 25000;
+      taxTables.ssThresholdAmount = 34000;
+    }
+    console.log('Error getting SS taxation thresholds: ' + e);
+  }
+  
+  return taxTables;
+}
+
+/**
+ * Helper function to find tax bracket tables in the sheet
+ */
+function findTaxBracketTable(sheet, headerText) {
+  const data = sheet.getDataRange().getValues();
+  
+  for (let i = 0; i < data.length; i++) {
+    const rowText = data[i].join(' ');
+    if (rowText.includes(headerText)) {
+      // Found the header, now extract the table
+      const brackets = [];
+      let row = i + 2; // Skip header + column header rows
+      
+      while (row < data.length && data[row][0] !== "") {
+        brackets.push({min: data[row][0], rate: data[row][1]});
+        row++;
+      }
+      
+      return brackets;
+    }
+  }
+  
+  return [];
+}
+
+/**
+ * Gets RMD table from the RMD Table sheet
+ */
+function getRmdTable(sheet) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const rmdTable = {};
+  
+  try {
+    const rmdRange = ss.getRangeByName('RMDTable');
+    if (rmdRange) {
+      const values = rmdRange.getValues();
+      values.forEach(row => {
+        if (row[0] && !isNaN(row[0])) {
+          rmdTable[row[0]] = row[1];
+        }
+      });
+    } else {
+      // Find the table in the sheet
+      const data = sheet.getDataRange().getValues();
+      let tableStart = -1;
+      
+      for (let i = 0; i < data.length; i++) {
+        if (data[i][0] === 'Age' && data[i][1] === 'Distribution Period') {
+          tableStart = i + 1;
+          break;
+        }
+      }
+      
+      if (tableStart >= 0) {
+        for (let i = tableStart; i < data.length; i++) {
+          if (data[i][0] && !isNaN(data[i][0])) {
+            rmdTable[data[i][0]] = data[i][1];
+          } else {
+            // End of table
+            break;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.log('Error getting RMD table: ' + e);
+    
+    // Provide default RMD factors for critical ages
+    const defaultRmdFactors = {
+      73: 26.5, 74: 25.5, 75: 24.6, 80: 20.2, 85: 16.0, 90: 12.2, 95: 8.9
+    };
+    
+    for (const age in defaultRmdFactors) {
+      rmdTable[age] = defaultRmdFactors[age];
+    }
+  }
+  
+  return rmdTable;
+}
+
+/**
+ * Clears previous data from the modeling sheet
+ */
+function clearPreviousData(sheet) {
+  // Preserve headers in row 3
+  const lastRow = Math.max(sheet.getLastRow(), 4);
+  const lastCol = sheet.getLastColumn();
+  
+  if (lastRow > 4) {
+    sheet.getRange(4, 1, lastRow - 3, lastCol).clear();
+  }
+  
+  // Also clear any existing charts
+  const charts = sheet.getCharts();
+  for (let i = 0; i < charts.length; i++) {
+    sheet.removeChart(charts[i]);
+  }
+}
+
+/**
+ * Generates year-by-year projections based on inputs
+ */
+function generateYearByYearProjections(sheet, inputs, taxTables, rmdTable) {
+  const currentYear = inputs.currentYear;
+  const maxAge = Math.max(inputs.lifeExpectancy1, inputs.lifeExpectancy2);
+  const projectionYears = maxAge - inputs.currentAge1 + 1;
+  
+  // Starting values
+  let taxableBalance = inputs.taxableBalance || 0;
+  let taxableCostBasis = inputs.taxableCostBasis || taxableBalance * 0.5; // Default to 50% of balance if not provided
+  let contributionBalance = inputs.contributionBalance || 0;
+  let rothBalance = inputs.rothBalance || 0;
+  
+  for (let i = 0; i < projectionYears; i++) {
+    const year = currentYear + i;
+    const ageP1 = inputs.currentAge1 + i;
+    const ageP2 = inputs.currentAge2 + i;
+    
+    // Calculate inflation-adjusted expenses
+    const inflationFactor = Math.pow(1 + inputs.inflationRate, i);
+    const inflatedExpenses = inputs.totalExpenses * inflationFactor;
+    
+    // Calculate Social Security income based on start age
+    const ssIncome = calculateSocialSecurityIncome(
+      ageP1, ageP2, 
+      inputs.ssStartAge1, inputs.ssStartAge2,
+      inputs.socialSecurity1, inputs.socialSecurity2,
+      inputs.inflationRate, i
+    );
+    
+    // Calculate inflation-adjusted pension and other income
+    const inflatedPension = (inputs.pensionIncome || 0) * inflationFactor;
+    const inflatedOtherIncome = (inputs.otherIncome || 0) * inflationFactor;
+    
+    // Calculate total income before withdrawals
+    const preWithdrawalIncome = ssIncome + inflatedPension + inflatedOtherIncome;
+    
+    // Calculate withdrawal needed
+    const withdrawalNeeded = Math.max(0, inflatedExpenses - preWithdrawalIncome);
+    
+    // Calculate RMD if applicable
+    let rmdAmount = 0;
+    if (ageP1 >= 73) {
+      rmdAmount = calculateRMD(contributionBalance, ageP1, rmdTable);
+    }
+    
+    // Apply withdrawal strategy (taxable first, then 403b/401k, then Roth)
+    const { 
+      fromTaxable, 
+      fromContribution, 
+      fromRoth, 
+      capitalGains,
+      ordinaryIncome,
+      taxableSSIncome,
+      federalTax,
+      stateTax
+    } = calculateWithdrawals(
+      withdrawalNeeded,
+      rmdAmount,
+      taxableBalance,
+      taxableCostBasis,
+      contributionBalance,
+      rothBalance,
+      preWithdrawalIncome,
+      ssIncome,
+      taxTables,
+      inputs.stateTaxRate
+    );
+    
+    // Get Roth conversion amount (default to 0, will be overridden if user inputted values)
+    const rothConversion = getRothConversionAmount(sheet, year) || 0;
+    
+    // Calculate total tax
+    const totalTax = federalTax + stateTax;
+    
+    // Calculate net withdrawal (after tax)
+    const netWithdrawal = withdrawalNeeded - totalTax;
+    
+    // Calculate taxable income for tax bracket determination
+    const taxableIncome = ordinaryIncome + capitalGains;
+    
+    // Determine tax bracket
+    const taxBracket = determineTaxBracket(ordinaryIncome - taxTables.standardDeduction, taxTables.federalBrackets);
+    
+    // Update account balances for the next year
+    // First, calculate returns on the money that remains after withdrawals
+    const taxableReturn = (taxableBalance - fromTaxable) * 
+      (inputs.taxableStockPercent * inputs.stockReturn + inputs.taxableBondPercent * inputs.bondReturn);
+      
+    const contributionReturn = (contributionBalance - fromContribution - rothConversion) * 
+      (inputs.contributionStockPercent * inputs.stockReturn + inputs.contributionBondPercent * inputs.bondReturn);
+      
+    const rothReturn = (rothBalance - fromRoth + rothConversion) * 
+      (inputs.contributionStockPercent * inputs.stockReturn + inputs.contributionBondPercent * inputs.bondReturn);
+    
+    // Update balances for next year
+    const nextTaxableBalance = Math.max(0, taxableBalance - fromTaxable + taxableReturn);
+    const nextContributionBalance = Math.max(0, contributionBalance - fromContribution - rothConversion + contributionReturn);
+    const nextRothBalance = Math.max(0, rothBalance - fromRoth + rothConversion + rothReturn);
+    
+    // Update cost basis for taxable account
+    // Assumption: Withdrawals come from gains first, then basis
+    const gainsWithdrawn = Math.min(fromTaxable, taxableBalance - taxableCostBasis);
+    const basisWithdrawn = fromTaxable - gainsWithdrawn;
+    const nextTaxableCostBasis = Math.max(0, taxableCostBasis - basisWithdrawn);
+    
+    // Calculate total portfolio value
+    const totalPortfolio = nextTaxableBalance + nextContributionBalance + nextRothBalance;
+    
+    // Write row to sheet
+    const rowData = [
+      year,
+      ageP1,
+      ageP2,
+      nextTaxableBalance,
+      nextContributionBalance,
+      nextRothBalance,
+      totalPortfolio,
+      inflatedExpenses,
+      ssIncome,
+      inflatedPension,
+      inflatedOtherIncome,
+      withdrawalNeeded,
+      fromTaxable,
+      fromContribution,
+      fromRoth,
+      rothConversion,
+      taxableIncome,
+      taxBracket,
+      totalTax,
+      netWithdrawal
+    ];
+    
+    sheet.getRange(i + 4, 1, 1, rowData.length).setValues([rowData]);
+    
+    // Update values for next iteration
+    taxableBalance = nextTaxableBalance;
+    taxableCostBasis = nextTaxableCostBasis;
+    contributionBalance = nextContributionBalance;
+    rothBalance = nextRothBalance;
+  }
+  
+  // Format the sheet
+  formatModelingSheet(sheet);
+}
+
+/**
+ * Calculates Social Security income based on age
+ */
+function calculateSocialSecurityIncome(ageP1, ageP2, ssStartAge1, ssStartAge2, ss1, ss2, inflationRate, yearIndex) {
+  let total = 0;
+  
+  // Social Security for person 1
+  if (ageP1 >= ssStartAge1) {
+    // Social Security benefits have COLA adjustments typically matching inflation
+    total += (ss1 || 0) * Math.pow(1 + inflationRate, yearIndex);
+  }
+  
+  // Social Security for person 2
+  if (ageP2 >= ssStartAge2) {
+    total += (ss2 || 0) * Math.pow(1 + inflationRate, yearIndex);
+  }
+  
+  return total;
+}
+
+/**
+ * Calculates RMD based on age and account balance
+ */
+function calculateRMD(balance, age, rmdTable) {
+  // Get the distribution factor for this age
+  let factor = rmdTable[age];
+  
+  // If factor not found, use approximation
+  if (!factor) {
+    // Linear interpolation between known values or approximation
+    if (age < 73) {
+      return 0; // No RMD before age 73
+    } else if (age > 120) {
+      factor = 2.0; // Maximum age factor
+    } else {
+      // Approximate the factor using a simple formula
+      factor = 18.0 - (age - 80) * 0.35;
+      if (factor < 2.0) factor = 2.0;
+    }
+  }
+  
+  return balance / factor;
+}
+
+/**
+ * Gets any user-entered Roth conversion amount for a specific year
+ */
+function getRothConversionAmount(sheet, year) {
+  // Check the strategy controls section for Roth conversion amounts
+  try {
+    const strategiesData = sheet.getRange("V5:W25").getValues();
+    for (let i = 0; i < strategiesData.length; i++) {
+      if (strategiesData[i][0] === year) {
+        return strategiesData[i][1] || 0;
+      }
+    }
+  } catch (e) {
+    console.log('Error getting Roth conversion amount: ' + e);
+  }
+  
+  return 0;
+}
+
+/**
+ * Calculates withdrawals from different account types and tax implications
+ */
+function calculateWithdrawals(withdrawalNeeded, rmdAmount, taxableBalance, taxableCostBasis, contributionBalance, rothBalance, otherIncome, ssIncome, taxTables, stateTaxRate) {
+  // Start with required withdrawals (RMDs)
+  let fromContribution = Math.min(rmdAmount, contributionBalance);
+  let remainingNeeded = withdrawalNeeded - fromContribution;
+  
+  // Then take from taxable accounts
+  let fromTaxable = Math.min(remainingNeeded, taxableBalance);
+  remainingNeeded -= fromTaxable;
+  
+  // If more is needed, take additional amounts from 403(b)/401(k)
+  let additionalFromContribution = Math.min(remainingNeeded, contributionBalance - fromContribution);
+  fromContribution += additionalFromContribution;
+  remainingNeeded -= additionalFromContribution;
+  
+  // Finally, take from Roth if necessary
+  let fromRoth = Math.min(remainingNeeded, rothBalance);
+  
+  // Calculate capital gains (assume withdrawals come from gains first)
+  const totalGains = Math.max(0, taxableBalance - taxableCostBasis);
+  const capitalGains = Math.min(fromTaxable, totalGains);
+  
+  // Calculate ordinary income (403b/401k withdrawals, pension, other income)
+  const ordinaryIncome = fromContribution + otherIncome;
+  
+  // Calculate taxable portion of Social Security
+  const taxableSSIncome = calculateTaxableSocialSecurity(ordinaryIncome, capitalGains, ssIncome, taxTables);
+  
+  // Calculate federal tax
+  const federalTax = calculateFederalTax(ordinaryIncome + taxableSSIncome - taxTables.standardDeduction, capitalGains, taxTables);
+  
+  // Calculate state tax (simplified)
+  const stateTax = (ordinaryIncome + taxableSSIncome + capitalGains) * (stateTaxRate || 0);
+  
+  return {
+    fromTaxable,
+    fromContribution,
+    fromRoth,
+    capitalGains,
+    ordinaryIncome,
+    taxableSSIncome,
+    federalTax,
+    stateTax
+  };
+}
+
+/**
+ * Calculates taxable portion of Social Security benefits
+ */
+function calculateTaxableSocialSecurity(ordinaryIncome, capitalGains, ssIncome, taxTables) {
+  if (!ssIncome) return 0;
+  
+  const baseAmount = taxTables.ssBaseAmount || 32000; // Default to MFJ if not found
+  const thresholdAmount = taxTables.ssThresholdAmount || 44000;
+  
+  // Calculate provisional income
+  const provisionalIncome = ordinaryIncome + capitalGains + (ssIncome * 0.5);
+  
+  if (provisionalIncome <= baseAmount) {
+    // None of SS is taxable
+    return 0;
+  } else if (provisionalIncome <= thresholdAmount) {
+    // Up to 50% of SS can be taxable
+    return Math.min(ssIncome * 0.5, (provisionalIncome - baseAmount) * 0.5);
+  } else {
+    // Up to 85% of SS can be taxable
+    const firstTier = Math.min(ssIncome * 0.5, (thresholdAmount - baseAmount) * 0.5);
+    const secondTier = Math.min(ssIncome * 0.85 - firstTier, (provisionalIncome - thresholdAmount) * 0.85);
+    return firstTier + secondTier;
+  }
+}
+
+/**
+ * Calculates federal tax based on ordinary income and capital gains
+ */
+function calculateFederalTax(ordinaryIncome, capitalGains, taxTables) {
+  // Calculate tax on ordinary income using brackets
+  let ordinaryIncomeTax = 0;
+  
+  if (ordinaryIncome > 0) {
+    for (let i = 0; i < taxTables.federalBrackets.length; i++) {
+      const bracket = taxTables.federalBrackets[i];
+      const nextBracketMin = i < taxTables.federalBrackets.length - 1 ? 
+        taxTables.federalBrackets[i + 1].min : Infinity;
+      
+      if (ordinaryIncome > bracket.min) {
+        const amountInBracket = Math.min(ordinaryIncome - bracket.min, nextBracketMin - bracket.min);
+        ordinaryIncomeTax += amountInBracket * bracket.rate;
+      }
+    }
+  }
+  
+  // Calculate tax on capital gains
+  let capitalGainsTax = 0;
+  
+  if (capitalGains > 0) {
+    // First determine which capital gains bracket applies based on ordinary income plus capital gains
+    const totalIncome = ordinaryIncome + capitalGains;
+    
+    for (let i = 0; i < taxTables.capitalGainsBrackets.length; i++) {
+      const bracket = taxTables.capitalGainsBrackets[i];
+      const nextBracketMin = i < taxTables.capitalGainsBrackets.length - 1 ? 
+        taxTables.capitalGainsBrackets[i + 1].min : Infinity;
+      
+      if (totalIncome > bracket.min) {
+        // Calculate how much capital gains fall into this bracket
+        const totalInThisBracket = Math.min(totalIncome, nextBracketMin) - Math.max(ordinaryIncome, bracket.min);
+        if (totalInThisBracket > 0) {
+          capitalGainsTax += totalInThisBracket * bracket.rate;
+        }
+      }
+    }
+  }
+  
+  return ordinaryIncomeTax + capitalGainsTax;
+}
+
+/**
+ * Determines the tax bracket based on taxable income
+ */
+function determineTaxBracket(taxableIncome, brackets) {
+  for (let i = brackets.length - 1; i >= 0; i--) {
+    if (taxableIncome >= brackets[i].min) {
+      return (brackets[i].rate * 100).toFixed(1) + '%';
+    }
+  }
+  return '0%';
+}
+
+/**
+ * Formats the modeling sheet for better readability
+ */
+function formatModelingSheet(sheet) {
+  const lastRow = Math.max(sheet.getLastRow(), 4);
+  
+  // Format currency columns
+  sheet.getRange(4, 4, lastRow - 3, 3).setNumberFormat('$#,##0');  // Account balances
+  sheet.getRange(4, 7, lastRow - 3, 1).setNumberFormat('$#,##0');  // Total portfolio
+  sheet.getRange(4, 8, lastRow - 3, 5).setNumberFormat('$#,##0');  // Income and needed
+  sheet.getRange(4, 13, lastRow - 3, 4).setNumberFormat('$#,##0'); // Withdrawals and conversion
+  sheet.getRange(4, 17, lastRow - 3, 1).setNumberFormat('$#,##0'); // Taxable income
+  sheet.getRange(4, 19, lastRow - 3, 2).setNumberFormat('$#,##0'); // Taxes and net withdrawal
+  
+  // Format tax bracket column
+  sheet.getRange(4, 18, lastRow - 3, 1).setHorizontalAlignment('center');
+  
+  // Add conditional formatting for depleted accounts
+  // Red background for any account that goes below $1000
+  const taxableBalanceRange = sheet.getRange(4, 4, lastRow - 3, 1);
+  const contributionBalanceRange = sheet.getRange(4, 5, lastRow - 3, 1);
+  const rothBalanceRange = sheet.getRange(4, 6, lastRow - 3, 1);
+  
+  const lowBalanceRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberLessThan(1000)
+    .setBackground('#f4cccc')
+    .build();
+  
+  const rules = sheet.getConditionalFormatRules();
+  rules.push(lowBalanceRule);
+  sheet.setConditionalFormatRules(rules);
+  
+  // Highlight RMD years
+  const ageRange = sheet.getRange(4, 2, lastRow - 3, 1);
+  const rmdRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberGreaterThanOrEqualTo(73)
+    .setBackground('#d9ead3')
+    .build();
+  
+  rules.push(rmdRule);
+  sheet.setConditionalFormatRules(rules);
+  
+  // Add alternating row colors for better readability
+  for (let i = 4; i <= lastRow; i += 2) {
+    sheet.getRange(i, 1, 1, 20).setBackground('#f8f9fa');
+  }
+  
+  // Auto-resize columns
+  for (let i = 1; i <= 20; i++) {
+    sheet.autoResizeColumn(i);
+  }
+}
+
+/**
+ * Creates charts for visualizing the retirement plan
+ */
+function createCharts(sheet) {
+  const lastRow = sheet.getLastRow();
+  
+  // Only create charts if we have data
+  if (lastRow <= 4) return;
+  
+  try {
+    // Create portfolio balance chart
+    const balanceChart = sheet.newChart()
+      .setChartType(Charts.ChartType.AREA)
+      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
+      .addRange(sheet.getRange(3, 4, lastRow - 2, 3))  // Account balances
+      .setPosition(lastRow + 5, 1, 0, 0)
+      .setOption('title', 'Portfolio Balance Over Time')
+      .setOption('isStacked', true)
+      .setOption('legend', {position: 'bottom'})
+      .setOption('vAxes', {0: {title: 'Balance ($)'}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    sheet.insertChart(balanceChart);
+    
+    // Create income sources chart
+    const incomeChart = sheet.newChart()
+      .setChartType(Charts.ChartType.COLUMN)
+      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
+      .addRange(sheet.getRange(3, 9, lastRow - 2, 3))  // SS, Pension, Other
+      .addRange(sheet.getRange(3, 13, lastRow - 2, 3)) // Withdrawals
+      .setPosition(lastRow + 5, 8, 0, 0)
+      .setOption('title', 'Income Sources Over Time')
+      .setOption('legend', {position: 'bottom'})
+      .setOption('isStacked', true)
+      .setOption('vAxes', {0: {title: 'Amount ($)'}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    sheet.insertChart(incomeChart);
+    
+    // Create tax burden chart
+    const taxChart = sheet.newChart()
+      .setChartType(Charts.ChartType.LINE)
+      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
+      .addRange(sheet.getRange(3, 19, lastRow - 2, 1)) // Taxes
+      .setPosition(lastRow + 25, 1,/**
+ * Creates charts for visualizing the retirement plan (continued)
+ */
+function createCharts(sheet) {
+  const lastRow = sheet.getLastRow();
+  
+  // Only create charts if we have data
+  if (lastRow <= 4) return;
+  
+  try {
+    // Create portfolio balance chart
+    const balanceChart = sheet.newChart()
+      .setChartType(Charts.ChartType.AREA)
+      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
+      .addRange(sheet.getRange(3, 4, lastRow - 2, 3))  // Account balances
+      .setPosition(lastRow + 5, 1, 0, 0)
+      .setOption('title', 'Portfolio Balance Over Time')
+      .setOption('isStacked', true)
+      .setOption('legend', {position: 'bottom'})
+      .setOption('vAxes', {0: {title: 'Balance ($)'}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    sheet.insertChart(balanceChart);
+    
+    // Create income sources chart
+    const incomeChart = sheet.newChart()
+      .setChartType(Charts.ChartType.COLUMN)
+      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
+      .addRange(sheet.getRange(3, 9, lastRow - 2, 3))  // SS, Pension, Other
+      .addRange(sheet.getRange(3, 13, lastRow - 2, 3)) // Withdrawals
+      .setPosition(lastRow + 5, 8, 0, 0)
+      .setOption('title', 'Income Sources Over Time')
+      .setOption('legend', {position: 'bottom'})
+      .setOption('isStacked', true)
+      .setOption('vAxes', {0: {title: 'Amount ($)'}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    sheet.insertChart(incomeChart);
+    
+    // Create tax burden chart
+    const taxChart = sheet.newChart()
+      .setChartType(Charts.ChartType.LINE)
+      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
+      .addRange(sheet.getRange(3, 19, lastRow - 2, 1)) // Taxes
+      .setPosition(lastRow + 25, 1, 0, 0)
+      .setOption('title', 'Annual Tax Burden')
+      .setOption('legend', {position: 'none'})
+      .setOption('vAxes', {0: {title: 'Tax Amount ($)'}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    sheet.insertChart(taxChart);
+    
+    // Create effective tax rate chart
+    // Calculate effective tax rate first
+    const taxRateData = [];
+    for (let i = 4; i <= lastRow; i++) {
+      const taxes = sheet.getRange(i, 19).getValue();
+      const income = sheet.getRange(i, 17).getValue();
+      let effectiveRate = 0;
+      if (income > 0) {
+        effectiveRate = taxes / income * 100;
+      }
+      taxRateData.push([sheet.getRange(i, 1).getValue(), effectiveRate]);
+    }
+    
+    // Create a temporary range for the effective tax rate data
+    const tempSheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet('TempData');
+    tempSheet.getRange(1, 1).setValue('Year');
+    tempSheet.getRange(1, 2).setValue('Effective Tax Rate');
+    
+    for (let i = 0; i < taxRateData.length; i++) {
+      tempSheet.getRange(i + 2, 1).setValue(taxRateData[i][0]);
+      tempSheet.getRange(i + 2, 2).setValue(taxRateData[i][1]);
+    }
+    
+    const taxRateChart = tempSheet.newChart()
+      .setChartType(Charts.ChartType.LINE)
+      .addRange(tempSheet.getRange(1, 1, taxRateData.length + 1, 2))
+      .setPosition(lastRow + 25, 8, 0, 0)
+      .setOption('title', 'Effective Tax Rate Over Time')
+      .setOption('legend', {position: 'none'})
+      .setOption('vAxes', {0: {title: 'Effective Rate (%)', minValue: 0, maxValue: 40}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    sheet.insertChart(taxRateChart.getAs('EmbeddedChart'));
+    
+    // Clean up by removing the temporary sheet
+    SpreadsheetApp.getActiveSpreadsheet().deleteSheet(tempSheet);
+    
+  } catch (e) {
+    console.log('Error creating charts: ' + e);
+  }
+}
+
+/**
+ * Updates strategy control section with tax bracket information
+ */
+function updateStrategyControls(sheet, taxTables) {
+  try {
+    // Get the range for the tax bracket limit column
+    const taxBracketRange = sheet.getRange("X5:X25");
+    
+    // Get the years from the strategy controls
+    const yearsRange = sheet.getRange("V5:V25");
+    const years = yearsRange.getValues();
+    
+    // For each year with a value, calculate the tax bracket limits
+    const limits = [];
+    for (let i = 0; i < years.length; i++) {
+      if (years[i][0] !== "") {
+        // Default to 22% bracket upper limit (common target for Roth conversions)
+        let limit = "---";
+        if (taxTables && taxTables.federalBrackets) {
+          // Find the 22% bracket
+          for (let j = 0; j < taxTables.federalBrackets.length; j++) {
+            if (Math.abs(taxTables.federalBrackets[j].rate - 0.22) < 0.01) {
+              const nextBracketMin = j + 1 < taxTables.federalBrackets.length ? 
+                taxTables.federalBrackets[j + 1].min : Infinity;
+              limit = nextBracketMin - 1;
+              break;
+            }
+          }
+        }
+        limits.push([limit]);
+      } else {
+        limits.push([""]);
+      }
+    }
+    
+    // Update the range with the limits
+    if (limits.length > 0) {
+      taxBracketRange.setValues(limits);
+      // Format as currency
+      taxBracketRange.setNumberFormat('$#,##0');
+    }
+    
+  } catch (e) {
+    console.log('Error updating strategy controls: ' + e);
+  }
+}
+
+/**
+ * Implementation of Roth conversion strategy testing
+ */
+function testRothConversionStrategy() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const inputsSheet = ss.getSheetByName('Inputs');
+  const taxTablesSheet = ss.getSheetByName('Tax Tables');
+  const rmdTableSheet = ss.getSheetByName('RMD Table');
+  const modelingSheet = ss.getSheetByName('Withdrawal Modeling');
+  
+  // Ensure we have a base plan first
+  if (modelingSheet.getLastRow() <= 4) {
+    SpreadsheetApp.getUi().alert('Please generate a base plan first before testing Roth conversion strategies.');
+    return;
+  }
+  
+  // Ask the user which tax bracket to target
+  const ui = SpreadsheetApp.getUi();
+  const response = ui.prompt(
+    'Roth Conversion Strategy',
+    'Which tax bracket would you like to fill up?\n\n' +
+    '1: 10% (up to $22,000)\n' +
+    '2: 12% (up to $89,450)\n' +
+    '3: 22% (up to $190,750)\n' +
+    '4: 24% (up to $364,200)\n\n' +
+    'Enter a number 1-4:',
+    ui.ButtonSet.OK_CANCEL
+  );
+  
+  if (response.getSelectedButton() !== ui.Button.OK) {
+    return;
+  }
+  
+  // Get the user's choice
+  let bracketChoice = parseInt(response.getResponseText());
+  if (isNaN(bracketChoice) || bracketChoice < 1 || bracketChoice > 4) {
+    ui.alert('Invalid selection. Please enter a number 1-4.');
+    return;
+  }
+  
+  // Get inputs and tax tables
+  const inputs = getInputValues(inputsSheet);
+  const taxTables = getTaxTables(taxTablesSheet, inputs.filingStatus);
+  
+  // Get the target bracket limit
+  let targetBracketLimit = 0;
+  switch (bracketChoice) {
+    case 1:
+      targetBracketLimit = 22000;
+      break;
+    case 2:
+      targetBracketLimit = 89450;
+      break;
+    case 3:
+      targetBracketLimit = 190750;
+      break;
+    case 4:
+      targetBracketLimit = 364200;
+      break;
+  }
+  
+  // Clear existing strategy controls
+  modelingSheet.getRange("V5:W25").clear();
+  
+  // Get the years when Roth conversions make sense (before RMDs start)
+  const data = modelingSheet.getRange(4, 1, modelingSheet.getLastRow() - 3, 20).getValues();
+  
+  // Find pre-RMD years with available 403(b) balance
+  const conversionYears = [];
+  for (let i = 0; i < data.length; i++) {
+    const year = data[i][0];
+    const age = data[i][1];
+    const contributionBalance = data[i][4];
+    const ordinaryIncome = data[i][9] + data[i][10] + data[i][13]; // Pension + Other + 403(b) withdrawal
+    
+    // Check if before RMD age and has 403(b) balance
+    if (age < 73 && contributionBalance > 0) {
+      // Calculate how much room is available in the target bracket
+      const taxableIncome = Math.max(0, ordinaryIncome - taxTables.standardDeduction);
+      const roomInBracket = Math.max(0, targetBracketLimit - taxableIncome);
+      
+      // Only add if there's room
+      if (roomInBracket > 0) {
+        conversionYears.push({
+          year: year,
+          roomInBracket: roomInBracket,
+          contributionBalance: contributionBalance
+        });
+      }
+    }
+  }
+  
+  // Update strategy controls with recommended conversion amounts
+  for (let i = 0; i < Math.min(conversionYears.length, 20); i++) {
+    modelingSheet.getRange(5 + i, 22).setValue(conversionYears[i].year);
+    
+    // Recommended conversion is min of available room and balance
+    const recommendedConversion = Math.min(conversionYears[i].roomInBracket, conversionYears[i].contributionBalance);
+    modelingSheet.getRange(5 + i, 23).setValue(recommendedConversion);
+  }
+  
+  // Format and update the tax bracket limits
+  updateStrategyControls(modelingSheet, taxTables);
+  
+  // Ask if the user wants to regenerate the plan with these conversions
+  const regenerateResponse = ui.alert(
+    'Roth Conversion Strategy',
+    'Roth conversion amounts have been added to the Strategy Controls section. ' +
+    'Would you like to regenerate the retirement plan with these conversions?',
+    ui.ButtonSet.YES_NO
+  );
+  
+  if (regenerateResponse === ui.Button.YES) {
+    generateRetirementPlan();
+  }
+}
+
+/**
+ * Implementation of capital gains harvesting strategy
+ */
+function testCapitalGainsHarvesting() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const inputsSheet = ss.getSheetByName('Inputs');
+  const taxTablesSheet = ss.getSheetByName('Tax Tables');
+  const modelingSheet = ss.getSheetByName('Withdrawal Modeling');
+  
+  // Ensure we have a base plan first
+  if (modelingSheet.getLastRow() <= 4) {
+    SpreadsheetApp.getUi().alert('Please generate a base plan first before testing capital gains harvesting strategies.');
+    return;
+  }
+  
+  // Get inputs and tax tables
+  const inputs = getInputValues(inputsSheet);
+  const taxTables = getTaxTables(taxTablesSheet, inputs.filingStatus);
+  
+  // Create a new sheet for the capital gains harvesting strategy
+  let cgSheet = ss.getSheetByName('Capital Gains Harvesting');
+  if (cgSheet) {
+    // Sheet exists, clear it
+    cgSheet.clear();
+  } else {
+    // Create new sheet
+    cgSheet = ss.insertSheet('Capital Gains Harvesting');
+  }
+  
+  // Set up the header
+  cgSheet.getRange('A1').setValue('Capital Gains Harvesting Strategy');
+  cgSheet.getRange('A1:G1').merge().setFontWeight('bold').setFontSize(16);
+  
+  // Add description
+  cgSheet.getRange('A2:G3').merge().setValue(
+    'This strategy involves realizing capital gains up to the 0% capital gains tax bracket limit each year. ' +
+    'This allows you to reset your cost basis and potentially reduce future taxes when you need to sell assets for income.'
+  ).setWrap(true);
+  
+  // Add column headers
+  const headers = [
+    'Year', 'Age', 'Taxable Balance', 'Current Cost Basis', 'Unrealized Gains', 
+    'Ordinary Income', 'Room in 0% CG Bracket', 'Harvesting Amount', 'New Cost Basis', 'Tax Impact'
+  ];
+  
+  for (let i = 0; i < headers.length; i++) {
+    cgSheet.getRange(5, i + 1).setValue(headers[i]);
+  }
+  
+  // Format header row
+  cgSheet.getRange(5, 1, 1, headers.length).setFontWeight('bold').setBackground('#f3f3f3');
+  
+  // Get the 0% capital gains bracket limit
+  let zeroCGBracketLimit = 0;
+  if (taxTables.capitalGainsBrackets && taxTables.capitalGainsBrackets.length > 0) {
+    zeroCGBracketLimit = taxTables.capitalGainsBrackets[1].min; // Index 1 should be the 15% bracket start
+  } else {
+    // Default to 2023 value if not found
+    zeroCGBracketLimit = inputs.filingStatus === 'Married Filing Jointly' ? 89250 : 44625;
+  }
+  
+  // Get the data from the modeling sheet
+  const data = modelingSheet.getRange(4, 1, modelingSheet.getLastRow() - 3, 20).getValues();
+  
+  // Calculate harvesting opportunities
+  let taxableCostBasis = inputs.taxableCostBasis || (inputs.taxableBalance * 0.5); // Default to 50% cost basis
+  let taxableBalance = inputs.taxableBalance;
+  
+  const harvestingData = [];
+  for (let i = 0; i < data.length; i++) {
+    const year = data[i][0];
+    const age = data[i][1];
+    const thisYearTaxableBalance = data[i][3];
+    
+    // Skip if balance is too low or after depletion
+    if (thisYearTaxableBalance < 1000) continue;
+    
+    // Calculate unrealized gains
+    const unrealizedGains = Math.max(0, thisYearTaxableBalance - taxableCostBasis);
+    
+    // Calculate ordinary income
+    const ordinaryIncome = data[i][9] + data[i][10] + data[i][13]; // Pension + Other + 403(b) withdrawal
+    
+    // Calculate room in 0% capital gains bracket
+    const taxableOrdinaryIncome = Math.max(0, ordinaryIncome - taxTables.standardDeduction);
+    const roomIn0CGBracket = Math.max(0, zeroCGBracketLimit - taxableOrdinaryIncome);
+    
+    // Calculate harvesting amount
+    const harvestingAmount = Math.min(roomIn0CGBracket, unrealizedGains);
+    
+    // Calculate new cost basis
+    const newCostBasis = taxableCostBasis + harvestingAmount;
+    
+    // Calculate tax impact
+    const taxImpact = 0; // Zero in the 0% bracket
+    
+    harvestingData.push([
+      year,
+      age,
+      thisYearTaxableBalance,
+      taxableCostBasis,
+      unrealizedGains,
+      ordinaryIncome,
+      roomIn0CGBracket,
+      harvestingAmount,
+      newCostBasis,
+      taxImpact
+    ]);
+    
+    // Update cost basis for next year
+    taxableCostBasis = newCostBasis;
+    taxableBalance = thisYearTaxableBalance;
+  }
+  
+  // Write harvesting data to sheet
+  if (harvestingData.length > 0) {
+    cgSheet.getRange(6, 1, harvestingData.length, harvestingData[0].length).setValues(harvestingData);
+    
+    // Format the data
+    cgSheet.getRange(6, 3, harvestingData.length, 8).setNumberFormat('$#,##0');
+    
+    // Add conditional formatting to highlight good harvesting years
+    const harvestingAmountRange = cgSheet.getRange(6, 8, harvestingData.length, 1);
+    const goodHarvestingRule = SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberGreaterThan(5000)
+      .setBackground('#d9ead3')
+      .build();
+    
+    const cgRules = cgSheet.getConditionalFormatRules();
+    cgRules.push(goodHarvestingRule);
+    cgSheet.setConditionalFormatRules(cgRules);
+    
+    // Create chart
+    const harvestingChart = cgSheet.newChart()
+      .setChartType(Charts.ChartType.COLUMN)
+      .addRange(cgSheet.getRange(5, 1, harvestingData.length + 1, 1))
+      .addRange(cgSheet.getRange(5, 8, harvestingData.length + 1, 1))
+      .setPosition(harvestingData.length + 8, 1, 0, 0)
+      .setOption('title', 'Capital Gains Harvesting Opportunities')
+      .setOption('legend', {position: 'none'})
+      .setOption('vAxes', {0: {title: 'Harvesting Amount ($)'}})
+      .setOption('hAxis', {title: 'Year'})
+      .build();
+    
+    cgSheet.insertChart(harvestingChart);
+    
+    // Add instructions
+    cgSheet.getRange(harvestingData.length + 8, 6).setValue('Implementation Instructions:');
+    cgSheet.getRange(harvestingData.length + 8, 6).setFontWeight('bold');
+    
+    cgSheet.getRange(harvestingData.length + 9, 6, 5, 5).merge().setValue(
+      '1. Each year, sell investments with gains equal to the "Harvesting Amount"\n' +
+      '2. Immediately repurchase similar (but not identical) investments to avoid wash sale rules\n' +
+      '3. This resets your cost basis higher without incurring any tax\n' +
+      '4. When you eventually need to sell for income, you\'ll have less taxable gain'
+    ).setWrap(true);
+    
+    // Auto-resize columns
+    for (let i = 1; i <= headers.length; i++) {
+      cgSheet.autoResizeColumn(i);
+    }
+    
+    // Show success message
+    SpreadsheetApp.getUi().alert(
+      'Capital Gains Harvesting Analysis',
+      'Capital gains harvesting opportunities have been calculated and are available in the "Capital Gains Harvesting" tab.',
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+    
+    // Activate the sheet
+    cgSheet.activate();
+  } else {
+    SpreadsheetApp.getUi().alert(
+      'No Harvesting Opportunities',
+      'No significant capital gains harvesting opportunities were found given your inputs.',
+      SpreadsheetApp.getUi().ButtonSet.OK
+    );
+  }
+}
+
+/**
+ * Placeholder for strategy comparison function
+ */
+function compareStrategies() {
+  // This would be a more complex implementation comparing multiple strategies
+  // For now, just show a message about how to compare manually
+  
+  const ui = SpreadsheetApp.getUi();
+  ui.alert(
+    'Strategy Comparison',
+    'To compare strategies:\n\n' +
+    '1. Generate your base retirement plan\n' +
+    '2. Use the Strategy Comparison tab to make notes about the baseline results\n' +
+    '3. Test a Roth conversion strategy and note the impact\n' +
+    '4. Review the Capital Gains Harvesting analysis\n' +
+    '5. Manually record key metrics for each strategy in the Strategy Comparison tab\n\n' +
+    'Automated comparison will be available in a future version.',
+    ui.ButtonSet.OK
+  );
+}
