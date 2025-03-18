@@ -8,13 +8,13 @@ function setupRMDTableSheet(sheet) {
   
   // Add title
   sheet.getRange('A1').setValue('Required Minimum Distribution (RMD) Table');
-  sheet.getRange('A1:C1').merge().setFontWeight('bold').setFontSize(16);
+  //sheet.getRange('A1:C1').merge().setFontWeight('bold').setFontSize(16);
   
   // Add description
-  sheet.getRange('A2:C3').merge().setValue(
-    'This table contains the IRS Uniform Lifetime Table (2022) used to calculate Required Minimum Distributions (RMDs) from ' +
-    'retirement accounts. The distribution period is used as a divisor to determine the RMD amount.'
-  ).setWrap(true);
+  //sheet.getRange('A2:C3').merge().setValue(
+  //  'This table contains the IRS Uniform Lifetime Table (2022) used to calculate Required Minimum Distributions (RMDs) from ' +
+  //  'retirement accounts. The distribution period is used as a divisor to determine the RMD amount.'
+  //).setWrap(true);
   
   // Add column headers
   sheet.getRange('A5').setValue('Age');
@@ -71,7 +71,7 @@ function setupRMDTableSheet(sheet) {
     [117, 2.7],
     [118, 2.5],
     [119, 2.3],
-    [120+, 2.0]
+    [120, 2.0]
   ];
   
   for (let i = 0; i < rmdTable.length; i++) {

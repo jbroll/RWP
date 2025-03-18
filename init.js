@@ -10,7 +10,7 @@ function initializeRetirementPlanner() {
   
   // Create all required sheets if they don't exist
   createRequiredSheets(ss);
-  
+
   // Set up each sheet with proper structure
   setupInputsSheet(ss.getSheetByName('Inputs'));
   setupTaxTablesSheet(ss.getSheetByName('Tax Tables'));
@@ -20,7 +20,8 @@ function initializeRetirementPlanner() {
   
   // Create named ranges for easier reference
   createNamedRanges(ss);
-  
+  return;
+
   // Apply formatting to make the sheet look professional
   applyFormatting(ss);
   

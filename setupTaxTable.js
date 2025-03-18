@@ -7,11 +7,11 @@ function setupTaxTablesSheet(sheet) {
   
   // Add title
   sheet.getRange('A1').setValue('Tax Tables');
-  sheet.getRange('A1:F1').merge().setFontWeight('bold').setFontSize(16);
+  //sheet.getRange('A1:F1').merge().setFontWeight('bold').setFontSize(16);
   
   // Set up federal tax brackets - Married Filing Jointly (2023)
   sheet.getRange('A3').setValue('Federal Tax Brackets - Married Filing Jointly (2023)');
-  sheet.getRange('A3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
+  //sheet.getRange('A3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('A4').setValue('Min Income');
   sheet.getRange('B4').setValue('Tax Rate');
@@ -36,7 +36,7 @@ function setupTaxTablesSheet(sheet) {
   
   // Set up federal tax brackets - Single (2023)
   sheet.getRange('D3').setValue('Federal Tax Brackets - Single (2023)');
-  sheet.getRange('D3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
+  //sheet.getRange('D3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('D4').setValue('Min Income');
   sheet.getRange('E4').setValue('Tax Rate');
@@ -82,7 +82,7 @@ function setupTaxTablesSheet(sheet) {
   
   // Set up capital gains brackets - Single (2023)
   sheet.getRange('D14').setValue('Capital Gains Brackets - Single (2023)');
-  sheet.getRange('D14:F14').merge().setBackground('#d9ead3').setFontWeight('bold');
+  //sheet.getRange('D14:F14').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('D15').setValue('Min Income');
   sheet.getRange('E15').setValue('Tax Rate');
@@ -147,10 +147,10 @@ function setupTaxTablesSheet(sheet) {
   // Add notes about updating
   sheet.getRange('A30').setValue('Notes:');
   sheet.getRange('A30').setFontWeight('bold');
-  sheet.getRange('A31:F33').merge().setValue(
-    'These tax tables should be updated annually to reflect current tax law. The calculations in the retirement planner ' +
-    'will automatically use the values from these tables.'
-  ).setWrap(true);
+  //sheet.getRange('A31:F33').merge().setValue(
+  //  'These tax tables should be updated annually to reflect current tax law. The calculations in the retirement planner ' +
+  //  'will automatically use the values from these tables.'
+  //).setWrap(true);
   
   // Auto-resize columns
   sheet.autoResizeColumns(1, 6);

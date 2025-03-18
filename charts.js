@@ -1,51 +1,4 @@
-/**
- * Creates charts for visualizing the retirement plan
- */
-function createCharts(sheet) {
-  const lastRow = sheet.getLastRow();
-  
-  // Only create charts if we have data
-  if (lastRow <= 4) return;
-  
-  try {
-    // Create portfolio balance chart
-    const balanceChart = sheet.newChart()
-      .setChartType(Charts.ChartType.AREA)
-      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
-      .addRange(sheet.getRange(3, 4, lastRow - 2, 3))  // Account balances
-      .setPosition(lastRow + 5, 1, 0, 0)
-      .setOption('title', 'Portfolio Balance Over Time')
-      .setOption('isStacked', true)
-      .setOption('legend', {position: 'bottom'})
-      .setOption('vAxes', {0: {title: 'Balance ($)'}})
-      .setOption('hAxis', {title: 'Year'})
-      .build();
-    
-    sheet.insertChart(balanceChart);
-    
-    // Create income sources chart
-    const incomeChart = sheet.newChart()
-      .setChartType(Charts.ChartType.COLUMN)
-      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
-      .addRange(sheet.getRange(3, 9, lastRow - 2, 3))  // SS, Pension, Other
-      .addRange(sheet.getRange(3, 13, lastRow - 2, 3)) // Withdrawals
-      .setPosition(lastRow + 5, 8, 0, 0)
-      .setOption('title', 'Income Sources Over Time')
-      .setOption('legend', {position: 'bottom'})
-      .setOption('isStacked', true)
-      .setOption('vAxes', {0: {title: 'Amount ($)'}})
-      .setOption('hAxis', {title: 'Year'})
-      .build();
-    
-    sheet.insertChart(incomeChart);
-    
-    // Create tax burden chart
-    const taxChart = sheet.newChart()
-      .setChartType(Charts.ChartType.LINE)
-      .addRange(sheet.getRange(3, 1, lastRow - 2, 1))  // Years
-      .addRange(sheet.getRange(3, 19, lastRow - 2, 1)) // Taxes
-      .setPosition(lastRow + 25, 1,/**
- * Creates charts for visualizing the retirement plan (continued)
+ /* Creates charts for visualizing the retirement plan (continued)
  */
 function createCharts(sheet) {
   const lastRow = sheet.getLastRow();
@@ -141,4 +94,3 @@ function createCharts(sheet) {
     console.log('Error creating charts: ' + e);
   }
 }
-

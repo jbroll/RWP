@@ -3,55 +3,21 @@
  */
 function createNamedRanges(ss) {
   // Remove existing named ranges to prevent duplicates
+
+return;
+
+  const firstSheet = ss.getSheets()[0];
+  firstSheet.activate();
+  const singleCell = firstSheet.getRange("A1");
+  singleCell.activate();
+  SpreadsheetApp.flush(); // Force changes to take effect
+
   const existingRanges = ss.getNamedRanges();
   existingRanges.forEach(range => range.remove());
   
   // Get input sheet
   const inputsSheet = ss.getSheetByName('Inputs');
   
-  // Personal Information
-  ss.setNamedRange('CurrentAge1', inputsSheet.getRange('C3'));
-  ss.setNamedRange('CurrentAge2', inputsSheet.getRange('C4'));
-  ss.setNamedRange('RetirementAge1', inputsSheet.getRange('C5'));
-  ss.setNamedRange('RetirementAge2', inputsSheet.getRange('C6'));
-  ss.setNamedRange('LifeExpectancy1', inputsSheet.getRange('C7'));
-  ss.setNamedRange('LifeExpectancy2', inputsSheet.getRange('C8'));
-  
-  // Account Balances
-  ss.setNamedRange('TaxableBalance', inputsSheet.getRange('C11'));
-  ss.setNamedRange('TaxableCostBasis', inputsSheet.getRange('C12'));
-  ss.setNamedRange('ContributionBalance', inputsSheet.getRange('C13'));
-  ss.setNamedRange('RothBalance', inputsSheet.getRange('C14'));
-  
-  // Asset Allocation
-  ss.setNamedRange('TaxableStockPercent', inputsSheet.getRange('C17'));
-  ss.setNamedRange('TaxableBondPercent', inputsSheet.getRange('C18'));
-  ss.setNamedRange('ContributionStockPercent', inputsSheet.getRange('C19'));
-  ss.setNamedRange('ContributionBondPercent', inputsSheet.getRange('C20'));
-  
-  // Expected Returns
-  ss.setNamedRange('StockReturn', inputsSheet.getRange('C23'));
-  ss.setNamedRange('BondReturn', inputsSheet.getRange('C24'));
-  ss.setNamedRange('InflationRate', inputsSheet.getRange('C25'));
-  
-  // Income Sources
-  ss.setNamedRange('SocialSecurity1', inputsSheet.getRange('C28'));
-  ss.setNamedRange('SSStartAge1', inputsSheet.getRange('C29'));
-  ss.setNamedRange('SocialSecurity2', inputsSheet.getRange('C30'));
-  ss.setNamedRange('SSStartAge2', inputsSheet.getRange('C31'));
-  ss.setNamedRange('PensionIncome', inputsSheet.getRange('C32'));
-  ss.setNamedRange('OtherIncome', inputsSheet.getRange('C33'));
-  
-  // Expense Projections
-  ss.setNamedRange('BasicExpenses', inputsSheet.getRange('C36'));
-  ss.setNamedRange('HealthcareExpenses', inputsSheet.getRange('C37'));
-  ss.setNamedRange('DiscretionaryExpenses', inputsSheet.getRange('C38'));
-  ss.setNamedRange('TotalExpenses', inputsSheet.getRange('C39'));
-  
-  // Tax Parameters
-  ss.setNamedRange('FilingStatus', inputsSheet.getRange('C41'));
-  ss.setNamedRange('StandardDeduction', inputsSheet.getRange('C42'));
-  ss.setNamedRange('StateTaxRate', inputsSheet.getRange('C43'));
   
   // Get tax tables sheet
   const taxTablesSheet = ss.getSheetByName('Tax Tables');
