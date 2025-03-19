@@ -102,6 +102,9 @@ function generateYearByYearProjections(sheet, inputs, taxTables, rmdTable) {
     // Determine tax bracket
     const taxBracket = determineTaxBracket(ordinaryIncome - taxTables.standardDeduction, taxTables.federalBrackets);
     
+    // Calculate effective tax rate
+    const effectiveTaxRate = taxableIncome > 0 ? (totalTax / taxableIncome) * 100 : 0;
+    
     // Update account balances for the next year
     // First, calculate returns on the money that remains after withdrawals
     const taxableReturn = (taxableBalance - fromTaxable) * 
@@ -148,6 +151,7 @@ function generateYearByYearProjections(sheet, inputs, taxTables, rmdTable) {
       taxableIncome,
       taxBracket,
       totalTax,
+      effectiveTaxRate,
       netWithdrawal
     ];
     
@@ -302,51 +306,6 @@ function calculateTaxableSocialSecurity(ordinaryIncome, capitalGains, ssIncome, 
 }
 
 /**
- * Calculates federal tax based on ordinary income and capital gains
- */
-function calculateFederalTax(ordinaryIncome, capitalGains, taxTables) {
-  // Calculate tax on ordinary income using brackets
-  let ordinaryIncomeTax = 0;
-  
-  if (ordinaryIncome > 0) {
-    for (let i = 0; i < taxTables.federalBrackets.length; i++) {
-      const bracket = taxTables.federalBrackets[i];
-      const nextBracketMin = i < taxTables.federalBrackets.length - 1 ? 
-        taxTables.federalBrackets[i + 1].min : Infinity;
-      
-      if (ordinaryIncome > bracket.min) {
-        const amountInBracket = Math.min(ordinaryIncome - bracket.min, nextBracketMin - bracket.min);
-        ordinaryIncomeTax += amountInBracket * bracket.rate;
-      }
-    }
-  }
-  
-  // Calculate tax on capital gains
-  let capitalGainsTax = 0;
-  
-  if (capitalGains > 0) {
-    // First determine which capital gains bracket applies based on ordinary income plus capital gains
-    const totalIncome = ordinaryIncome + capitalGains;
-    
-    for (let i = 0; i < taxTables.capitalGainsBrackets.length; i++) {
-      const bracket = taxTables.capitalGainsBrackets[i];
-      const nextBracketMin = i < taxTables.capitalGainsBrackets.length - 1 ? 
-        taxTables.capitalGainsBrackets[i + 1].min : Infinity;
-      
-      if (totalIncome > bracket.min) {
-        // Calculate how much capital gains fall into this bracket
-        const totalInThisBracket = Math.min(totalIncome, nextBracketMin) - Math.max(ordinaryIncome, bracket.min);
-        if (totalInThisBracket > 0) {
-          capitalGainsTax += totalInThisBracket * bracket.rate;
-        }
-      }
-    }
-  }
-  
-  return ordinaryIncomeTax + capitalGainsTax;
-}
-
-/**
  * Determines the tax bracket based on taxable income
  */
 function determineTaxBracket(taxableIncome, brackets) {
@@ -375,7 +334,9 @@ function formatModelingSheet(sheet) {
   sheet.getRange(4, 8, lastRow - 3, 5).setNumberFormat('$#,##0');  // Income and needed
   sheet.getRange(4, 13, lastRow - 3, 4).setNumberFormat('$#,##0'); // Withdrawals and conversion
   sheet.getRange(4, 17, lastRow - 3, 1).setNumberFormat('$#,##0'); // Taxable income
-  sheet.getRange(4, 19, lastRow - 3, 2).setNumberFormat('$#,##0'); // Taxes and net withdrawal
+  sheet.getRange(4, 19, lastRow - 3, 1).setNumberFormat('$#,##0'); // Taxes
+  sheet.getRange(4, 20, lastRow - 3, 1).setNumberFormat('0.0"%"'); // Effective tax rate
+  sheet.getRange(4, 21, lastRow - 3, 1).setNumberFormat('$#,##0'); // Net withdrawal
   
   // Format tax bracket column
   sheet.getRange(4, 18, lastRow - 3, 1).setHorizontalAlignment('center');
@@ -412,11 +373,11 @@ function formatModelingSheet(sheet) {
   
   // Add alternating row colors for better readability
   for (let i = 4; i <= lastRow; i += 2) {
-    sheet.getRange(i, 1, 1, 20).setBackground('#f8f9fa');
+    sheet.getRange(i, 1, 1, 21).setBackground('#f8f9fa');
   }
   
   // Auto-resize columns
-  for (let i = 2; i <= 20; i++) {
+  for (let i = 2; i <= 21; i++) {
     sheet.autoResizeColumn(i);
   }
 }

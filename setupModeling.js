@@ -6,7 +6,7 @@ function setupWithdrawalModelingSheet(sheet) {
   sheet.clear();
   
   // Make sure we have enough columns
-  const requiredColumns = 24;
+  const requiredColumns = 25;
   if (sheet.getMaxColumns() < requiredColumns) {
     sheet.insertColumns(sheet.getMaxColumns(), requiredColumns - sheet.getMaxColumns());
   }
@@ -24,7 +24,7 @@ function setupWithdrawalModelingSheet(sheet) {
     'Year', 'Age P1', 'Age P2', 'Taxable Balance', '403(b) Balance', 'Roth Balance', 
     'Total Portfolio', 'Income Needed', 'SS Income', 'Pension', 'Other Income', 
     'Withdrawal Needed', 'From Taxable', 'From 403(b)', 'From Roth', 'Roth Conversion', 
-    'Taxable Income', 'Tax Bracket', 'Est. Taxes', 'Net Withdrawal'
+    'Taxable Income', 'Tax Bracket', 'Est. Taxes', 'Effective Tax Rate', 'Net Withdrawal'
   ];
   
   for (let i = 0; i < headers.length; i++) {

@@ -47,3 +47,51 @@ function getTaxTables(sheet, filingStatus) {
   
   return taxTables;
 }
+
+/**
+ * Calculates federal tax based on taxable ordinary income and capital gains
+ * This implementation follows the reference function in testTaxes.js
+ */
+function calculateFederalTax(ordinaryIncome, capitalGains, taxTables) {
+  // Step 1: Calculate tax on ordinary income using progressive brackets
+  let ordinaryIncomeTax = 0;
+  
+  if (ordinaryIncome > 0) {
+    for (let i = 0; i < taxTables.federalBrackets.length; i++) {
+      const bracket = taxTables.federalBrackets[i];
+      const nextBracketMin = i < taxTables.federalBrackets.length - 1 ? 
+        taxTables.federalBrackets[i + 1].min : Infinity;
+      
+      if (ordinaryIncome > bracket.min) {
+        const amountInBracket = Math.min(ordinaryIncome - bracket.min, nextBracketMin - bracket.min);
+        ordinaryIncomeTax += amountInBracket * bracket.rate;
+      }
+    }
+  }
+  
+  // Step 2: Calculate tax on capital gains
+  // Capital gains use special rates (0%, 15%, 20%) and "stack on top" of ordinary income
+  let capitalGainsTax = 0;
+  
+  if (capitalGains > 0) {
+    // Process each capital gains bracket
+    for (let i = 0; i < taxTables.capitalGainsBrackets.length; i++) {
+      const cgBracket = taxTables.capitalGainsBrackets[i];
+      const nextCGBracketMin = i < taxTables.capitalGainsBrackets.length - 1 ? 
+        taxTables.capitalGainsBrackets[i + 1].min : Infinity;
+      
+      // Determine how much of capital gains falls into this bracket
+      // This considers the "stacking order" - ordinary income fills brackets first
+      const startingPoint = Math.max(cgBracket.min, ordinaryIncome);
+      const endingPoint = Math.min(nextCGBracketMin, ordinaryIncome + capitalGains);
+      
+      if (endingPoint > startingPoint) {
+        const amountInBracket = endingPoint - startingPoint;
+        capitalGainsTax += amountInBracket * cgBracket.rate;
+      }
+    }
+  }
+  
+  // Step 3: Return total tax (ordinary income tax + capital gains tax)
+  return Math.round(ordinaryIncomeTax + capitalGainsTax);
+}
