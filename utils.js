@@ -72,6 +72,8 @@ function onOpen() {
   ui.createMenu('Retirement Planner')
     .addItem('Initialize Planner', 'initializeRetirementPlanner')
     .addSeparator()
+    .addItem('Load Example Data', 'setExampleValues')
+    .addSeparator()
     .addItem('Generate Base Plan', 'generateRetirementPlan')
     .addItem('Test Roth Conversion Strategy', 'testRothConversionStrategy')
     .addItem('Test Capital Gains Harvesting', 'testCapitalGainsHarvesting')

@@ -2,7 +2,6 @@
  * Sets up the Withdrawal Modeling sheet with column headers
  */
 function setupWithdrawalModelingSheet(sheet) {
-  console.log('Starting setupWithdrawalModelingSheet');
   // Clear existing content
   sheet.clear();
   
@@ -51,8 +50,7 @@ function setupWithdrawalModelingSheet(sheet) {
   // sheet.setFrozenRows(3);
   
   // Auto-resize columns
-  for (let i = 1; i <= headers.length; i++) {
+  for (let i = 2; i <= headers.length; i++) {
     sheet.autoResizeColumn(i);
   } 
-  console.log('End setupWithdrawalModelingSheet');
 }
