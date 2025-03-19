@@ -362,7 +362,12 @@ function determineTaxBracket(taxableIncome, brackets) {
  * Formats the modeling sheet for better readability
  */
 function formatModelingSheet(sheet) {
-  const lastRow = Math.max(sheet.getLastRow(), 4);
+  const lastRow = sheet.getLastRow();
+  
+  // Only proceed with formatting if we have data rows
+  if (lastRow <= 3) {
+    return; // No data to format
+  }
   
   // Format currency columns
   sheet.getRange(4, 4, lastRow - 3, 3).setNumberFormat('$#,##0');  // Account balances
@@ -376,29 +381,34 @@ function formatModelingSheet(sheet) {
   sheet.getRange(4, 18, lastRow - 3, 1).setHorizontalAlignment('center');
   
   // Add conditional formatting for depleted accounts
-  // Red background for any account that goes below $1000
-  const taxableBalanceRange = sheet.getRange(4, 4, lastRow - 3, 1);
-  const contributionBalanceRange = sheet.getRange(4, 5, lastRow - 3, 1);
-  const rothBalanceRange = sheet.getRange(4, 6, lastRow - 3, 1);
-  
-  const lowBalanceRule = SpreadsheetApp.newConditionalFormatRule()
+  // Create rules for the sheet
+  const taxableRule = SpreadsheetApp.newConditionalFormatRule()
     .whenNumberLessThan(1000)
     .setBackground('#f4cccc')
+    .setRanges([sheet.getRange(4, 4, lastRow - 3, 1)])
     .build();
   
-  const rules = sheet.getConditionalFormatRules();
-  rules.push(lowBalanceRule);
-  sheet.setConditionalFormatRules(rules);
+  const contributionRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberLessThan(1000)
+    .setBackground('#f4cccc')
+    .setRanges([sheet.getRange(4, 5, lastRow - 3, 1)])
+    .build();
+    
+  const rothRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberLessThan(1000)
+    .setBackground('#f4cccc')
+    .setRanges([sheet.getRange(4, 6, lastRow - 3, 1)])
+    .build();
   
   // Highlight RMD years
-  const ageRange = sheet.getRange(4, 2, lastRow - 3, 1);
   const rmdRule = SpreadsheetApp.newConditionalFormatRule()
     .whenNumberGreaterThanOrEqualTo(73)
     .setBackground('#d9ead3')
+    .setRanges([sheet.getRange(4, 2, lastRow - 3, 1)])
     .build();
   
-  rules.push(rmdRule);
-  sheet.setConditionalFormatRules(rules);
+  // Apply all rules to the sheet
+  sheet.setConditionalFormatRules([taxableRule, contributionRule, rothRule, rmdRule]);
   
   // Add alternating row colors for better readability
   for (let i = 4; i <= lastRow; i += 2) {
@@ -406,9 +416,7 @@ function formatModelingSheet(sheet) {
   }
   
   // Auto-resize columns
-  for (let i = 1; i <= 20; i++) {
+  for (let i = 2; i <= 20; i++) {
     sheet.autoResizeColumn(i);
   }
 }
-
-

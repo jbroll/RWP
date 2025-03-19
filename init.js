@@ -13,20 +13,27 @@ function initializeRetirementPlanner() {
 
   // Set up each sheet with proper structure
   setupInputsSheet(ss.getSheetByName('Inputs'));
-  setupTaxTablesSheet(ss.getSheetByName('Tax Tables'));
+  setupTaxTablesSheet();
   setupRMDTableSheet(ss.getSheetByName('RMD Table'));
   setupWithdrawalModelingSheet(ss.getSheetByName('Withdrawal Modeling'));
   setupStrategyComparisonSheet(ss.getSheetByName('Strategy Comparison'));
   
   // Create named ranges for easier reference
   createNamedRanges(ss);
-  return;
-
+  
   // Apply formatting to make the sheet look professional
-  applyFormatting(ss);
+  try {
+    applyFormatting(ss);
+  } catch (e) {
+    console.log('Warning: Could not apply some formatting: ' + e);
+  }
   
   // Add a welcome message and instructions
-  addWelcomeMessage(ss);
+  try {
+    addWelcomeMessage(ss);
+  } catch (e) {
+    console.log('Warning: Could not add welcome message: ' + e);
+  }
   
   // Show a success message
   SpreadsheetApp.getUi().alert('Retirement Planner has been successfully set up. Start by entering your information in the Inputs tab.');
@@ -46,12 +53,16 @@ function createRequiredSheets(ss) {
   });
   
   // Reorder sheets for logical flow
-  for (let i = 0; i < requiredSheets.length; i++) {
-    const sheet = ss.getSheetByName(requiredSheets[i]);
-    sheet.activate();
-    for (let j = 0; j < i; j++) {
-      SpreadsheetApp.getActive().moveActiveSheet(j + 1);
+  try {
+    for (let i = 0; i < requiredSheets.length; i++) {
+      const sheet = ss.getSheetByName(requiredSheets[i]);
+      sheet.activate();
+      for (let j = 0; j < i; j++) {
+        SpreadsheetApp.getActive().moveActiveSheet(j + 1);
+      }
     }
+  } catch (e) {
+    console.log('Warning: Could not reorder sheets: ' + e);
   }
   
   // Activate the first sheet

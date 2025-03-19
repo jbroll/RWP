@@ -1,17 +1,18 @@
 /**
  * Sets up the Tax Tables sheet with current tax brackets and rates
  */
-function setupTaxTablesSheet(sheet) {
+function setupTaxTablesSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Tax Tables');
+
   // Clear existing content
   sheet.clear();
   
   // Add title
   sheet.getRange('A1').setValue('Tax Tables');
-  //sheet.getRange('A1:F1').merge().setFontWeight('bold').setFontSize(16);
   
   // Set up federal tax brackets - Married Filing Jointly (2023)
   sheet.getRange('A3').setValue('Federal Tax Brackets - Married Filing Jointly (2023)');
-  //sheet.getRange('A3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('A4').setValue('Min Income');
   sheet.getRange('B4').setValue('Tax Rate');
@@ -34,9 +35,11 @@ function setupTaxTablesSheet(sheet) {
     sheet.getRange(i + 5, 2).setNumberFormat('0.0%');
   }
   
+  // Create named range for MFJ federal brackets immediately
+  ss.setNamedRange('FederalTaxBrackets_MarriedFilingJointly', sheet.getRange('A5:B11'));
+  
   // Set up federal tax brackets - Single (2023)
   sheet.getRange('D3').setValue('Federal Tax Brackets - Single (2023)');
-  //sheet.getRange('D3:F3').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('D4').setValue('Min Income');
   sheet.getRange('E4').setValue('Tax Rate');
@@ -59,9 +62,11 @@ function setupTaxTablesSheet(sheet) {
     sheet.getRange(i + 5, 5).setNumberFormat('0.0%');
   }
   
+  // Create named range for Single federal brackets immediately
+  ss.setNamedRange('FederalTaxBrackets_Single', sheet.getRange('D5:E11'));
+  
   // Set up capital gains brackets - Married Filing Jointly (2023)
   sheet.getRange('A14').setValue('Capital Gains Brackets - Married Filing Jointly (2023)');
-  sheet.getRange('A14:F14').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('A15').setValue('Min Income');
   sheet.getRange('B15').setValue('Tax Rate');
@@ -80,9 +85,11 @@ function setupTaxTablesSheet(sheet) {
     sheet.getRange(i + 16, 2).setNumberFormat('0.0%');
   }
   
+  // Create named range for MFJ capital gains brackets immediately
+  ss.setNamedRange('CapitalGainsBrackets_MarriedFilingJointly', sheet.getRange('A16:B18'));
+  
   // Set up capital gains brackets - Single (2023)
   sheet.getRange('D14').setValue('Capital Gains Brackets - Single (2023)');
-  //sheet.getRange('D14:F14').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('D15').setValue('Min Income');
   sheet.getRange('E15').setValue('Tax Rate');
@@ -101,9 +108,11 @@ function setupTaxTablesSheet(sheet) {
     sheet.getRange(i + 16, 5).setNumberFormat('0.0%');
   }
   
+  // Create named range for Single capital gains brackets immediately
+  ss.setNamedRange('CapitalGainsBrackets_Single', sheet.getRange('D16:E18'));
+  
   // Standard Deduction (2023)
   sheet.getRange('A21').setValue('Standard Deduction (2023)');
-  sheet.getRange('A21:C21').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('A22').setValue('Filing Status');
   sheet.getRange('B22').setValue('Amount');
@@ -120,11 +129,14 @@ function setupTaxTablesSheet(sheet) {
     sheet.getRange(i + 23, 1).setValue(standardDeductions[i][0]);
     sheet.getRange(i + 23, 2).setValue(standardDeductions[i][1]);
     sheet.getRange(i + 23, 2).setNumberFormat('$#,##0');
+    
+    // Create named range for each standard deduction immediately
+    const filingStatus = standardDeductions[i][0].replace(/ /g, '');
+    ss.setNamedRange('StandardDeduction_' + filingStatus, sheet.getRange(i + 23, 2));
   }
   
   // Social Security Taxation Thresholds
   sheet.getRange('D21').setValue('Social Security Taxation Thresholds');
-  sheet.getRange('D21:F21').merge().setBackground('#d9ead3').setFontWeight('bold');
   
   sheet.getRange('D22').setValue('Filing Status');
   sheet.getRange('E22').setValue('Base Amount');
@@ -142,17 +154,13 @@ function setupTaxTablesSheet(sheet) {
     sheet.getRange(i + 23, 5).setValue(ssThresholds[i][1]);
     sheet.getRange(i + 23, 6).setValue(ssThresholds[i][2]);
     sheet.getRange(i + 23, 5, 1, 2).setNumberFormat('$#,##0');
+    
+    // Create named ranges for SS thresholds immediately
+    const filingStatus = ssThresholds[i][0].replace(/ /g, '');
+    ss.setNamedRange('SSBaseAmount_' + filingStatus, sheet.getRange(i + 23, 5));
+    ss.setNamedRange('SSThresholdAmount_' + filingStatus, sheet.getRange(i + 23, 6));
   }
-  
-  // Add notes about updating
-  sheet.getRange('A30').setValue('Notes:');
-  sheet.getRange('A30').setFontWeight('bold');
-  //sheet.getRange('A31:F33').merge().setValue(
-  //  'These tax tables should be updated annually to reflect current tax law. The calculations in the retirement planner ' +
-  //  'will automatically use the values from these tables.'
-  //).setWrap(true);
-  
+
   // Auto-resize columns
   sheet.autoResizeColumns(1, 6);
 }
-

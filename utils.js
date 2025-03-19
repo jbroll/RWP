@@ -19,26 +19,12 @@ function applyFormatting(ss) {
         sheet.getRange(i, 1, 1, 20).setBackground('#f8f9fa');
       }
     }
-    
-    // Add borders to key tables
-    if (sheet.getName() === 'Tax Tables') {
-      sheet.getRange('A4:B11').setBorder(true, true, true, true, true, true);
-      sheet.getRange('D4:E11').setBorder(true, true, true, true, true, true);
-      sheet.getRange('A15:B18').setBorder(true, true, true, true, true, true);
-      sheet.getRange('D15:E18').setBorder(true, true, true, true, true, true);
-      sheet.getRange('A22:B26').setBorder(true, true, true, true, true, true);
-      sheet.getRange('D22:F25').setBorder(true, true, true, true, true, true);
-    }
-    
-    if (sheet.getName() === 'RMD Table') {
-      sheet.getRange('A5:B54').setBorder(true, true, true, true, true, true);
-    }
   });
   
-  // Set document properties for custom styling
-  const documentProperties = PropertiesService.getDocumentProperties();
-  documentProperties.setProperty('retirementPlannerVersion', '1.0');
-  documentProperties.setProperty('lastUpdated', new Date().toISOString());
+  // Skip the document properties section that causes the "name given to this range is invalid" error
+  // const documentProperties = PropertiesService.getDocumentProperties();
+  // documentProperties.setProperty('retirementPlannerVersion', '1.0');
+  // documentProperties.setProperty('lastUpdated', new Date().toISOString());
 }
 
 /**
@@ -79,7 +65,6 @@ function onOpen() {
     .addItem('Test Capital Gains Harvesting', 'testCapitalGainsHarvesting')
     .addItem('Compare Strategies', 'compareStrategies')
     .addSeparator()
-    .addItem('Update Tax Tables', 'updateTaxTables')
     .addItem('About This Planner', 'showAboutDialog')
     .addToUi();
 }
