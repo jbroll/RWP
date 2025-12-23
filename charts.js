@@ -7,21 +7,6 @@ function createCharts(sheet) {
   if (lastRow <= 4) return;
   
   try {
-    // Calculate effective tax rate and add to the sheet
-    for (let i = 4; i <= lastRow; i++) {
-      const taxes = sheet.getRange(i, 19).getValue();
-      const income = sheet.getRange(i, 17).getValue();
-      let effectiveRate = 0;
-      if (income > 0) {
-        effectiveRate = taxes / income * 100;
-      }
-      // Write the effective tax rate to the column after Tax Bracket (column 19)
-      sheet.getRange(i, 20).setValue(effectiveRate);
-    }
-    
-    // Format the effective tax rate column
-    sheet.getRange(4, 20, lastRow - 3, 1).setNumberFormat('0.0"%"');
-    
     // Create portfolio balance chart - using only the data rows, not headers
     const balanceChart = sheet.newChart()
       .setChartType(Charts.ChartType.AREA)

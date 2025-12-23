@@ -97,13 +97,16 @@ function generateYearByYearProjections(sheet, inputs, taxTables, rmdTable) {
     const netWithdrawal = withdrawalNeeded - totalTax;
     
     // Calculate taxable income for tax bracket determination
-    const taxableIncome = ordinaryIncome + capitalGains;
+    // Include taxable Social Security income in the taxable income shown in the spreadsheet
+    const taxableIncome = ordinaryIncome + capitalGains + taxableSSIncome;
     
     // Determine tax bracket
-    const taxBracket = determineTaxBracket(ordinaryIncome - taxTables.standardDeduction, taxTables.federalBrackets);
+    const taxBracket = determineTaxBracket(ordinaryIncome + taxableSSIncome - taxTables.standardDeduction, taxTables.federalBrackets);
     
-    // Calculate effective tax rate
-    const effectiveTaxRate = taxableIncome > 0 ? (totalTax / taxableIncome) * 100 : 0;
+    // Calculate effective tax rate on TOTAL income (including non-taxable SS)
+    // This gives a more realistic view of overall tax burden relative to all income
+    const totalIncome = ssIncome + inflatedPension + inflatedOtherIncome + (fromTaxable < 0 ? 0 : fromTaxable) + fromContribution + fromRoth;
+    const effectiveTaxRate = totalIncome > 0 ? (totalTax / totalIncome) * 100 : 0;
     
     // Update account balances for the next year
     // First, calculate returns on the money that remains after withdrawals
@@ -253,7 +256,7 @@ function calculateWithdrawals(withdrawalNeeded, rmdAmount, taxableBalance, taxab
   
   // Calculate capital gains (assume withdrawals come from gains first)
   const totalGains = Math.max(0, taxableBalance - taxableCostBasis);
-  const capitalGains = Math.min(fromTaxable, totalGains);
+  const capitalGains = fromTaxable > 0 ? Math.min(fromTaxable, totalGains) : 0;
   
   // Calculate ordinary income (403b/401k withdrawals, pension, other income)
   const ordinaryIncome = fromContribution + otherIncome;
